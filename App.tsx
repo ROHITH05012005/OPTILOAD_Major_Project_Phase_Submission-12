@@ -131,7 +131,7 @@ const App: React.FC = () => {
                   <Route path="/track" element={<ProtectedRoute requiredRole="customer"><TrackOrders /></ProtectedRoute>} />
                   <Route path="/customer" element={<ProtectedRoute requiredRole="customer"><Navigate to="/book" replace /></ProtectedRoute>} />
 
-                  <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+                  <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
                   <Route path="/driver" element={<ProtectedRoute requiredRole="driver"><DriverDashboard /></ProtectedRoute>} />
                   <Route path="/optimizer" element={<ProtectedRoute><UnifiedOptimizer defaultMode="truck" /></ProtectedRoute>} />
                   <Route path="/air-optimizer" element={<ProtectedRoute><UnifiedOptimizer defaultMode="air" /></ProtectedRoute>} />
