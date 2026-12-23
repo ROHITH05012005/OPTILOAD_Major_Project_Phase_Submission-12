@@ -5,6 +5,7 @@ import {
   db,
   doc,
   getDoc,
+  sendEmailVerification,
   serverTimestamp,
   setDoc,
   signInWithEmailAndPassword,
@@ -26,6 +27,7 @@ export interface RbacResult {
   role?: RbacRole;
   redirectTo?: string;
   error?: string;
+  verificationSent?: boolean;
 }
 
 async function ensureFirebaseAuthUser(email: string, password: string, displayName: string) {
@@ -222,9 +224,12 @@ export async function verifyAndCompleteRbacSession(params: {
   fallbackName?: string;
   isSignUp?: boolean;
 }): Promise<RbacResult> {
-  const { user, selectedRole, fallbackName } = params;
+  const { user, selectedRole, fallbackName, isSignUp } = params;
   const emailLower = (user.email || '').trim().toLowerCase();
   const displayName = user.displayName || fallbackName || user.email?.split('@')[0] || 'User';
+  const isGoogleProvider =
+    Array.isArray(user.providerData) &&
+    user.providerData.some((p: any) => p?.providerId === 'google.com');
 
   if (selectedRole !== 'customer') {
     await signOut(auth).catch(() => {});
@@ -276,11 +281,24 @@ export async function verifyAndCompleteRbacSession(params: {
         displayName,
         photoURL: user.photoURL || '',
         role: 'customer',
+        emailVerified: Boolean(user.emailVerified || isGoogleProvider),
         ...(snap.exists() ? {} : { createdAt: serverTimestamp() }),
         lastLogin: serverTimestamp(),
       },
       { merge: true }
     );
+
+    if (!isGoogleProvider && emailLower !== DEMO_CUSTOMER_EMAIL && !user.emailVerified) {
+      await sendEmailVerification(user).catch(() => {});
+      await signOut(auth).catch(() => {});
+      return {
+        ok: false,
+        verificationSent: true,
+        error: isSignUp
+          ? `Verification link sent to ${user.email}. Please check your inbox (or spam) and verify your email before signing in.`
+          : `Email not verified yet. A fresh verification link was sent to ${user.email} — verify your inbox and sign in again.`,
+      };
+    }
 
     return { ok: true, role: 'customer', redirectTo: '/book' };
   } catch (err: any) {

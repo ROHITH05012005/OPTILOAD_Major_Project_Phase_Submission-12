@@ -6,6 +6,7 @@ import {
   signInWithPopup, 
   signOut,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   updateProfile
 } from 'firebase/auth';
@@ -58,6 +59,7 @@ export {
   signInWithPopup,
   signOut,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   updateProfile,
   collection,

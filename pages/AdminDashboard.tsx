@@ -30,6 +30,7 @@ import { AdminModals } from '../components/admin/AdminModals';
 import { createUserWithEmailAndPassword, db, doc, secondaryAuth, serverTimestamp, setDoc, signOut, updateProfile } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { isValidEmail, validateIndianDrivingLicense, validateIndianPhone, validateUsername } from '../services/validation';
 
 const AdminMapTab = lazy(() => import('../components/admin/AdminMapTab'));
 
@@ -701,67 +702,149 @@ export const AdminDashboard: React.FC = () => {
         driverFormData={driverFormData}
         setDriverFormData={setDriverFormData}
         onAddDriver={async () => {
+          const fullName = driverFormData.name.trim();
           const emailClean = driverFormData.email.trim().toLowerCase();
-          const usernameClean = driverFormData.username.trim();
+          if (fullName.length < 2) {
+            toast.error('Please enter the driver full name.');
+            return;
+          }
+          if (!isValidEmail(emailClean)) {
+            toast.error('Please enter a valid driver login email address.');
+            return;
+          }
+          const userCheck = validateUsername(driverFormData.username);
+          if (!userCheck.ok) {
+            toast.error(userCheck.error!);
+            return;
+          }
+          if ((driverFormData.password || '').length < 6) {
+            toast.error('Driver password must be at least 6 characters.');
+            return;
+          }
+          const phoneCheck = validateIndianPhone(driverFormData.phone);
+          if (!phoneCheck.ok) {
+            toast.error(phoneCheck.error!);
+            return;
+          }
+          const dlCheck = validateIndianDrivingLicense(driverFormData.licenseNumber);
+          if (!dlCheck.ok) {
+            toast.error(dlCheck.error!);
+            return;
+          }
+
           const duplicate = drivers.find(
             (d) =>
               (d.email || '').trim().toLowerCase() === emailClean ||
-              (d.username || '').trim().toLowerCase() === usernameClean.toLowerCase()
+              (d.username || '').trim().toLowerCase() === userCheck.normalized.toLowerCase() ||
+              (d.licenseNumber || '').toUpperCase().replace(/[\s-]/g, '') === dlCheck.normalized
           );
           if (duplicate) {
-            toast.error(`Driver with email "${driverFormData.email}" or username "${driverFormData.username}" already exists.`);
+            toast.error('A driver with this email, username, or driving license already exists.');
             return;
           }
+
+          // Provision Firebase Auth identity first via secondary app so Admin stays signed in
+          let authUid = '';
+          try {
+            const cred = await createUserWithEmailAndPassword(secondaryAuth, emailClean, driverFormData.password);
+            authUid = cred.user.uid;
+            await updateProfile(cred.user, { displayName: fullName }).catch(() => {});
+            await signOut(secondaryAuth).catch(() => {});
+          } catch (err: any) {
+            const code = err?.code;
+            toast.error(
+              code === 'auth/email-already-in-use'
+                ? 'This email is already registered in Authentication. Use a unique driver email.'
+                : code === 'auth/invalid-email'
+                  ? 'Invalid email address format.'
+                  : err?.message || 'Failed to provision driver Firebase Auth account.'
+            );
+            return;
+          }
+
           const created = await FirestoreService.addDriver({
-            username: usernameClean,
+            username: userCheck.normalized,
             password: driverFormData.password,
             email: emailClean,
-            name: driverFormData.name.trim(),
-            phone: driverFormData.phone.trim(),
-            licenseNumber: driverFormData.licenseNumber.trim(),
+            name: fullName,
+            phone: phoneCheck.normalized,
+            licenseNumber: dlCheck.normalized,
             truckId: driverFormData.truckId || undefined,
             availabilityStatus: 'available',
-          });
+            ...(authUid ? { authUid } : {}),
+          } as any);
+
           // Store username -> email lookup directory (no sensitive fields) for driver username login
           await setDoc(
-            doc(db, 'driver_directory', usernameClean.toLowerCase()),
+            doc(db, 'driver_directory', userCheck.normalized.toLowerCase()),
             { email: emailClean, updatedAt: serverTimestamp() },
             { merge: true }
           ).catch(() => {});
-          // Provision Firebase Auth identity using secondary app so Admin stays logged in
-          try {
-            const cred = await createUserWithEmailAndPassword(secondaryAuth, emailClean, driverFormData.password);
-            await updateProfile(cred.user, { displayName: driverFormData.name.trim() }).catch(() => {});
+
+          if (authUid) {
             await setDoc(
-              doc(db, 'users', cred.user.uid),
+              doc(db, 'users', authUid),
               {
-                uid: cred.user.uid,
+                uid: authUid,
                 email: emailClean,
-                displayName: driverFormData.name.trim(),
+                displayName: fullName,
                 role: 'driver',
                 driverId: created.id,
                 createdAt: serverTimestamp(),
               },
               { merge: true }
-            );
-            await FirestoreService.updateDriver(created.id, { authUid: cred.user.uid } as any);
-            await signOut(secondaryAuth).catch(() => {});
-          } catch {
-            // Secondary provisioning will complete automatically on driver's first login if account exists
+            ).catch(() => {});
           }
+
+          toast.success(`Driver ${fullName} registered (${dlCheck.normalized}).`);
           setShowAddDriverForm(false);
           resetDriverForm();
         }}
         onUpdateDriver={async () => {
           if (!selectedDriver) return;
+          const fullName = driverFormData.name.trim();
+          const emailClean = driverFormData.email.trim().toLowerCase();
+          if (fullName.length < 2) {
+            toast.error('Please enter the driver full name.');
+            return;
+          }
+          if (!isValidEmail(emailClean)) {
+            toast.error('Please enter a valid driver login email address.');
+            return;
+          }
+          const phoneCheck = validateIndianPhone(driverFormData.phone);
+          if (!phoneCheck.ok) {
+            toast.error(phoneCheck.error!);
+            return;
+          }
+          const dlCheck = validateIndianDrivingLicense(driverFormData.licenseNumber);
+          if (!dlCheck.ok) {
+            toast.error(dlCheck.error!);
+            return;
+          }
+          if (driverFormData.password && driverFormData.password.length < 6) {
+            toast.error('Password must be at least 6 characters.');
+            return;
+          }
+          const duplicateDl = drivers.find(
+            (d) =>
+              d.id !== selectedDriver.id &&
+              (d.licenseNumber || '').toUpperCase().replace(/[\s-]/g, '') === dlCheck.normalized
+          );
+          if (duplicateDl) {
+            toast.error(`Driving License ${dlCheck.normalized} is already assigned to another driver.`);
+            return;
+          }
+
           await FirestoreService.updateDriver(selectedDriver.id, {
-            email: driverFormData.email,
-            name: driverFormData.name,
-            phone: driverFormData.phone,
-            licenseNumber: driverFormData.licenseNumber,
+            email: emailClean,
+            name: fullName,
+            phone: phoneCheck.normalized,
+            licenseNumber: dlCheck.normalized,
             truckId: driverFormData.truckId || undefined,
             ...(driverFormData.password ? { password: driverFormData.password } : {}),
           });
+          toast.success(`Updated driver ${fullName}.`);
           setShowEditDriverForm(false);
           resetDriverForm();
         }}

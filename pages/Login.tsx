@@ -11,6 +11,7 @@ import {
 } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { RbacRole, loginAdminManagedDriver, loginDemoCustomerCredential, loginSingleAdminCredential, verifyAndCompleteRbacSession } from '../services/rbacAuth';
+import { isValidEmail } from '../services/validation';
 
 const LOGIN_ROLES: { key: RbacRole; label: string; icon: any }[] = [
   { key: 'customer', label: 'Customer', icon: Package },
@@ -26,6 +27,7 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -42,7 +44,12 @@ export const Login: React.FC = () => {
       isSignUp,
     });
     if (!res.ok) {
-      setError(res.error || 'Authentication failed.');
+      if (res.verificationSent) {
+        setInfoMsg(res.error || 'Verification email sent. Verify your inbox before signing in.');
+        setAuthMode('signin');
+      } else {
+        setError(res.error || 'Authentication failed.');
+      }
       return;
     }
     refreshAuth();
@@ -53,6 +60,7 @@ export const Login: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setInfoMsg('');
 
     try {
       if (selectedRole === 'admin') {
@@ -96,6 +104,11 @@ export const Login: React.FC = () => {
       if (authMode === 'signup') {
         if (!name.trim()) {
           setError('Please provide your full name');
+          setLoading(false);
+          return;
+        }
+        if (!isValidEmail(email)) {
+          setError('Please enter a valid email address.');
           setLoading(false);
           return;
         }
@@ -204,6 +217,12 @@ export const Login: React.FC = () => {
                   : 'Start optimizing cargo loads and transport routes in minutes'}
               </p>
             </div>
+
+            {infoMsg && (
+              <div className="bg-emerald-500/10 border border-emerald-500/50 rounded-xl p-3 mb-4">
+                <p className="text-emerald-300 text-xs leading-relaxed">{infoMsg}</p>
+              </div>
+            )}
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-3 mb-4">

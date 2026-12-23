@@ -525,12 +525,12 @@ export const AdminModals: React.FC<AdminModalsProps> = ({
                 <input type="password" minLength={6} value={driverFormData.password} onChange={(e) => setDriverFormData({ ...driverFormData, password: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white" required={showAddDriverForm} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
-                <input type="text" value={driverFormData.phone} onChange={(e) => setDriverFormData({ ...driverFormData, phone: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white" required />
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Phone Number (Indian Mobile)</label>
+                <input type="tel" placeholder="+91 98765 43210" value={driverFormData.phone} onChange={(e) => setDriverFormData({ ...driverFormData, phone: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white" required />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Commercial Driver License (CDL)</label>
-                <input type="text" value={driverFormData.licenseNumber} onChange={(e) => setDriverFormData({ ...driverFormData, licenseNumber: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white" required />
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Indian Driving License (State-RTO Format)</label>
+                <input type="text" placeholder="e.g. MH1220200012345" value={driverFormData.licenseNumber} onChange={(e) => setDriverFormData({ ...driverFormData, licenseNumber: e.target.value.toUpperCase() })} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white font-mono uppercase" required />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">Assigned Commercial Truck</label>
