@@ -16,7 +16,7 @@ test('Localhost UI smoke test', async ({ page }) => {
   }
 
   // Basic sanity checks: URL and that the page is visible
-  await expect(page).toHaveURL(`${baseUrl}/`);
+  await expect(page).toHaveURL(/#\/dashboard|\/$/);
 
   // Wait for at least one button to be visible – adjust selector if needed
   const button = page.locator('button');

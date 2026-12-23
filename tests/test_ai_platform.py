@@ -1,6 +1,6 @@
 import requests
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://127.0.0.1:8000"
 
 def test_health_endpoint():
     response = requests.get(f"{BASE_URL}/health")
@@ -167,9 +167,9 @@ if __name__ == "__main__":
     for name, t in tests:
         try:
             t()
-            print(f'✅ {name}: PASSED')
+            print(f'[PASS] {name}: PASSED')
             passed += 1
         except Exception as e:
-            print(f'❌ {name}: FAILED ({e})')
+            print(f'[FAIL] {name}: FAILED ({e})')
 
-    print(f'\n🎉 Total Test Suite Results: {passed}/{len(tests)} Tests Passed Successfully!')
+    print(f'\nTotal Test Suite Results: {passed}/{len(tests)} Tests Passed Successfully!')

@@ -15,59 +15,22 @@ def seed_database():
     db: Session = SessionLocal()
     
     try:
-        # ── 1. Seed Users ────────────────────────────────────────────────────
-        if not db.query(User).first():
-            print("🌱 Seeding Users...")
-            users = [
-                User(
-                    username="admin",
-                    email="admin@logiload.in",
-                    hashed_password=get_password_hash("logiload2024"),
-                    full_name="Operations Administrator",
-                    role="admin"
-                ),
-                User(
-                    username="manager",
-                    email="manager@logiload.in",
-                    hashed_password=get_password_hash("manager2024"),
-                    full_name="Hub Logistics Manager",
-                    role="manager"
-                ),
-                User(
-                    username="dealer",
-                    email="dealer@logiload.in",
-                    hashed_password=get_password_hash("dealer2024"),
-                    full_name="Mumbai Dealership Partner",
-                    role="dealer"
-                ),
-                User(
-                    username="driver1",
-                    email="driver1@logiload.in",
-                    hashed_password=get_password_hash("driver123"),
-                    full_name="Raj Kumar",
-                    role="driver"
-                ),
-                User(
-                    username="driver2",
-                    email="driver2@logiload.in",
-                    hashed_password=get_password_hash("driver123"),
-                    full_name="Amit Sharma",
-                    role="driver"
-                ),
-                User(
-                    username="driver3",
-                    email="driver3@logiload.in",
-                    hashed_password=get_password_hash("driver123"),
-                    full_name="Suresh Patel",
-                    role="driver"
-                )
-            ]
-            db.add_all(users)
+        # ── 1. Seed Single Admin User Only ───────────────────────────────────
+        if not db.query(User).filter(User.role == "admin").first():
+            print("[SEED] Seeding Single Admin User...")
+            admin_user = User(
+                username="admin",
+                email="admin@logiload.in",
+                hashed_password=get_password_hash("logiload2024"),
+                full_name="Operations Administrator",
+                role="admin",
+            )
+            db.add(admin_user)
             db.commit()
             
         # ── 2. Seed Indian Fleet Vehicles ────────────────────────────────────
         if not db.query(Vehicle).first():
-            print("🌱 Seeding Fleet Vehicles...")
+            print("[SEED] Seeding Fleet Vehicles...")
             vehicles = [
                 Vehicle(id="default-truck-1", name="Tata LPT 1613 Container", length_cm=600, width_cm=240, height_cm=240, max_weight_kg=16000),
                 Vehicle(id="tata-1109", name="Tata 1109 Cabin Chassis", length_cm=450, width_cm=220, height_cm=220, max_weight_kg=11000),
@@ -84,20 +47,11 @@ def seed_database():
             db.add_all(vehicles)
             db.commit()
             
-        # ── 3. Seed Drivers ──────────────────────────────────────────────────
-        if not db.query(Driver).first():
-            print("🌱 Seeding Drivers...")
-            drivers = [
-                Driver(id="driver-1", username="driver1", name="Raj Kumar", phone="+91 98765 43210", license_number="DL-2024-001", truck_id="tata-1109"),
-                Driver(id="driver-2", username="driver2", name="Amit Sharma", phone="+91 98765 43211", license_number="DL-2024-002", truck_id="eicher-12ft"),
-                Driver(id="driver-3", username="driver3", name="Suresh Patel", phone="+91 98765 43212", license_number="DL-2024-003", truck_id="bharatbenz-1623r")
-            ]
-            db.add_all(drivers)
-            db.commit()
+        # ── 3. Drivers & Shipments intentionally start empty for clean Admin-managed onboarding ──
             
         # ── 4. Seed Dealerships ──────────────────────────────────────────────
         if not db.query(Dealership).first():
-            print("🌱 Seeding Dealerships...")
+            print("[SEED] Seeding Dealerships...")
             dealerships = [
                 Dealership(
                     id="dealer-1",
@@ -133,42 +87,9 @@ def seed_database():
             db.add_all(dealerships)
             db.commit()
             
-        # ── 5. Seed Deliveries ───────────────────────────────────────────────
-        if not db.query(Shipment).first():
-            print("🌱 Seeding Deliveries...")
-            shipments = [
-                Shipment(
-                    id="delivery-1",
-                    customer_id="customer-1",
-                    customer_name="ABC Electronics",
-                    customer_phone="+91 98765 00001",
-                    pickup_location="Nariman Point, Mumbai, Maharashtra",
-                    drop_location="Shivaji Nagar, Pune, Maharashtra",
-                    package_weight=150.0,
-                    package_dimensions={"length": 60.0, "width": 40.0, "height": 30.0},
-                    package_notes="Fragile precision electronics",
-                    scheduled_time="2026-09-05T09:00:00",
-                    status="assigned",
-                    assigned_driver_id="driver-1"
-                ),
-                Shipment(
-                    id="delivery-2",
-                    customer_id="customer-2",
-                    customer_name="XYZ Furniture",
-                    customer_phone="+91 98765 00002",
-                    pickup_location="MG Road, Bangalore, Karnataka",
-                    drop_location="HITEC City, Hyderabad, Telangana",
-                    package_weight=450.0,
-                    package_dimensions={"length": 120.0, "width": 80.0, "height": 60.0},
-                    package_notes="Large modular furniture",
-                    scheduled_time="2026-09-06T14:00:00",
-                    status="pending"
-                )
-            ]
-            db.add_all(shipments)
-            db.commit()
+        # Shipments start empty until customers place real orders and Admin dispatches them.
             
-        print("✅ Database seeding completed successfully.")
+        print("[SEED] Database seeding completed successfully.")
     finally:
         db.close()
 

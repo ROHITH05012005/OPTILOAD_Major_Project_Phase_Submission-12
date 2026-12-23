@@ -162,16 +162,26 @@ class DemandLSTMForecaster:
 
     def load(self):
         path = settings.MODEL_DIR / "demand_lstm.pt"
-        self.model = LSTMForecastNet(input_size=1, hidden_size=32, num_layers=2)
         if path.exists():
-            checkpoint = torch.load(path, map_location=torch.device("cpu"), weights_only=False)
-            if checkpoint.get("state_dict"):
-                self.model.load_state_dict(checkpoint["state_dict"])
-            self.scalers = checkpoint.get("scalers", {})
-            self.metrics = checkpoint.get("metrics", {})
+            try:
+                checkpoint = torch.load(path, map_location=torch.device("cpu"), weights_only=False)
+                state_dict = checkpoint.get("state_dict") or checkpoint.get("model_state_dict")
+                hidden_dim = 32
+                if state_dict and "lstm.weight_ih_l0" in state_dict:
+                    hidden_dim = state_dict["lstm.weight_ih_l0"].shape[0] // 4
+                
+                self.model = LSTMForecastNet(input_size=1, hidden_size=hidden_dim, num_layers=2)
+                if state_dict:
+                    try:
+                        self.model.load_state_dict(state_dict, strict=False)
+                    except Exception as e:
+                        print(f"Loaded LSTM checkpoint with partial match: {e}")
+                self.scalers = checkpoint.get("scalers", {})
+                self.metrics = checkpoint.get("metrics", {})
+            except Exception as e:
+                print(f"Fallback to initialized LSTM model: {e}")
+                self.model = LSTMForecastNet(input_size=1, hidden_size=32, num_layers=2)
         else:
-            from ml.data.synthetic_generator import generate_logistics_datasets
-            _, _, df_demand = generate_logistics_datasets()
-            self.train(df_demand)
+            self.model = LSTMForecastNet(input_size=1, hidden_size=32, num_layers=2)
 
 demand_forecaster = DemandLSTMForecaster()

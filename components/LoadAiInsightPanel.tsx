@@ -25,7 +25,7 @@ const SourceBadge: React.FC<{ source: AiSource | null; model?: string; theme: Th
   error,
 }) => {
   if (!source) return null;
-  const isApi = source === 'openrouter';
+  const isApi = source === 'backend' || source === 'openrouter';
   return (
     <span
       className={`inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
@@ -37,7 +37,7 @@ const SourceBadge: React.FC<{ source: AiSource | null; model?: string; theme: Th
       }`}
     >
       {isApi && <Wifi className="w-2.5 h-2.5" />}
-      {isApi ? `OpenRouter · ${model?.split('/').pop() || 'nemotron'}` : 'AI Heuristics · Local Engine'}
+      {isApi ? `FastAPI AI · ${model?.split('/').pop() || 'nemotron'}` : 'AI Heuristics · Local Engine'}
     </span>
   );
 };
@@ -215,7 +215,7 @@ export const LoadAiInsightPanel: React.FC<LoadAiInsightPanelProps> = ({
                 {stabilityLoading ? (
                   <div className="flex items-center gap-2 text-xs text-indigo-500">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    Calling OpenRouter API...
+                    Calling AI Service...
                   </div>
                 ) : (
                   <p className="text-[10px] leading-relaxed text-slate-600 dark:text-slate-300">
@@ -261,7 +261,7 @@ export const LoadAiInsightPanel: React.FC<LoadAiInsightPanelProps> = ({
           {insightLoading ? (
             <div className="flex items-center gap-2 text-xs text-violet-500">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Calling OpenRouter API...
+              Calling AI Service...
             </div>
           ) : (
             <p className="text-[10px] leading-relaxed text-slate-600 dark:text-slate-300">

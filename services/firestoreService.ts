@@ -14,11 +14,15 @@ import {
   deleteDoc,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  where
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type {
   DriverData,
+  DriverAvailability,
+  TransportModality,
+  DeliveryPriority,
   DeliveryData,
   DeliveryStatus,
   MessageData,
@@ -28,8 +32,21 @@ import type {
   TrackingMilestone
 } from './auth';
 
+export interface CustomerProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  role: string;
+  createdAt?: any;
+  lastLogin?: any;
+}
+
 export type {
   DriverData,
+  DriverAvailability,
+  TransportModality,
+  DeliveryPriority,
   DeliveryData,
   DeliveryStatus,
   MessageData,
@@ -49,7 +66,11 @@ const DEFAULT_DRIVERS: DriverData[] = [
     name: 'Raj Kumar',
     phone: '+91 98765 43210',
     truckId: 'tata-1109',
-    licenseNumber: 'DL-2024-001'
+    licenseNumber: 'DL-2024-001',
+    availabilityStatus: 'available',
+    currentCity: 'Mumbai, Maharashtra',
+    currentLat: 19.0760,
+    currentLng: 72.8777
   },
   {
     id: 'driver-2',
@@ -59,7 +80,11 @@ const DEFAULT_DRIVERS: DriverData[] = [
     name: 'Amit Sharma',
     phone: '+91 98765 43211',
     truckId: 'eicher-12ft',
-    licenseNumber: 'DL-2024-002'
+    licenseNumber: 'DL-2024-002',
+    availabilityStatus: 'available',
+    currentCity: 'Pune, Maharashtra',
+    currentLat: 18.5204,
+    currentLng: 73.8567
   },
   {
     id: 'driver-3',
@@ -69,7 +94,11 @@ const DEFAULT_DRIVERS: DriverData[] = [
     name: 'Suresh Patel',
     phone: '+91 98765 43212',
     truckId: 'bharatbenz-1623r',
-    licenseNumber: 'DL-2024-003'
+    licenseNumber: 'DL-2024-003',
+    availabilityStatus: 'available',
+    currentCity: 'Bangalore, Karnataka',
+    currentLat: 12.9716,
+    currentLng: 77.5946
   }
 ];
 
@@ -107,49 +136,20 @@ const DEFAULT_DELIVERIES: DeliveryData[] = [
   }
 ];
 
-let seededDrivers = false;
-let seededDeliveries = false;
-
-// Auto-seed drivers if collection is empty
-async function ensureDriversSeeded(drivers: DriverData[]) {
-  if (seededDrivers || drivers.length > 0) return;
-  seededDrivers = true;
-  for (const driver of DEFAULT_DRIVERS) {
-    try {
-      await setDoc(doc(db, 'drivers', driver.id), driver);
-    } catch (e) {
-      console.warn('Failed to seed driver:', driver.id, e);
-    }
-  }
-}
-
-// Auto-seed deliveries if collection is empty
-async function ensureDeliveriesSeeded(deliveries: DeliveryData[]) {
-  if (seededDeliveries || deliveries.length > 0) return;
-  seededDeliveries = true;
-  for (const del of DEFAULT_DELIVERIES) {
-    try {
-      await setDoc(doc(db, 'deliveries', del.id), del);
-    } catch (e) {
-      console.warn('Failed to seed delivery:', del.id, e);
-    }
-  }
-}
+// ============================================================================
+// Auto-seeding of dummy drivers and deliveries is disabled so Admin manages
+// real drivers and customers start with a clean database.
+// ============================================================================
 
 export const FirestoreService = {
   // ================= DRIVERS =================
   async getDrivers(): Promise<DriverData[]> {
     try {
       const snap = await getDocs(collection(db, 'drivers'));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DriverData));
-      if (list.length === 0) {
-        await ensureDriversSeeded(list);
-        return DEFAULT_DRIVERS;
-      }
-      return list;
+      return snap.docs.map(d => ({ id: d.id, ...d.data() } as DriverData));
     } catch (error) {
       console.error('Error fetching drivers from Firestore:', error);
-      return DEFAULT_DRIVERS;
+      return [];
     }
   },
 
@@ -159,11 +159,10 @@ export const FirestoreService = {
       if (snap.exists()) {
         return { id: snap.id, ...snap.data() } as DriverData;
       }
-      const all = await this.getDrivers();
-      return all.find(d => d.id === id);
+      return undefined;
     } catch (error) {
       console.error('Error fetching driver by ID:', error);
-      return DEFAULT_DRIVERS.find(d => d.id === id);
+      return undefined;
     }
   },
 
@@ -202,16 +201,11 @@ export const FirestoreService = {
       q,
       (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DriverData));
-        if (list.length === 0) {
-          ensureDriversSeeded(list);
-          callback(DEFAULT_DRIVERS);
-        } else {
-          callback(list);
-        }
+        callback(list);
       },
       (error) => {
         console.error('Drivers snapshot error:', error);
-        callback(DEFAULT_DRIVERS);
+        callback([]);
       }
     );
   },
@@ -220,15 +214,10 @@ export const FirestoreService = {
   async getDeliveries(): Promise<DeliveryData[]> {
     try {
       const snap = await getDocs(collection(db, 'deliveries'));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DeliveryData));
-      if (list.length === 0) {
-        await ensureDeliveriesSeeded(list);
-        return DEFAULT_DELIVERIES;
-      }
-      return list;
+      return snap.docs.map(d => ({ id: d.id, ...d.data() } as DeliveryData));
     } catch (error) {
       console.error('Error fetching deliveries from Firestore:', error);
-      return DEFAULT_DELIVERIES;
+      return [];
     }
   },
 
@@ -238,20 +227,21 @@ export const FirestoreService = {
       if (snap.exists()) {
         return { id: snap.id, ...snap.data() } as DeliveryData;
       }
-      const list = await this.getDeliveries();
-      return list.find(d => d.id === id);
+      return undefined;
     } catch (error) {
       console.error('Error fetching delivery by ID:', error);
-      return DEFAULT_DELIVERIES.find(d => d.id === id);
+      return undefined;
     }
   },
 
-  async createDelivery(delivery: Omit<DeliveryData, 'id' | 'createdAt' | 'updatedAt' | 'status'>): Promise<DeliveryData> {
+  async createDelivery(
+    delivery: Omit<DeliveryData, 'id' | 'createdAt' | 'updatedAt' | 'status'> & { status?: DeliveryStatus }
+  ): Promise<DeliveryData> {
     const newId = `delivery-${Date.now()}`;
     const newDelivery: DeliveryData = {
       ...delivery,
       id: newId,
-      status: 'pending',
+      status: delivery.status || 'pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -295,16 +285,11 @@ export const FirestoreService = {
       q,
       (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DeliveryData));
-        if (list.length === 0) {
-          ensureDeliveriesSeeded(list);
-          callback(DEFAULT_DELIVERIES);
-        } else {
-          callback(list);
-        }
+        callback(list);
       },
       (error) => {
         console.error('Deliveries snapshot error:', error);
-        callback(DEFAULT_DELIVERIES);
+        callback([]);
       }
     );
   },
@@ -348,15 +333,35 @@ export const FirestoreService = {
     return newBooking;
   },
 
-  async updateBookingStatus(id: string, status: 'approved' | 'rejected'): Promise<BookingRequest | null> {
+  async updateBookingStatus(
+    id: string,
+    status: 'approved' | 'rejected',
+    extraUpdates?: Partial<BookingRequest>
+  ): Promise<BookingRequest | null> {
     try {
       const ref = doc(db, 'bookings', id);
-      await updateDoc(ref, { status });
+      await updateDoc(ref, { status, ...(extraUpdates || {}) } as any);
       const updated = await getDoc(ref);
       return { id: updated.id, ...updated.data() } as BookingRequest;
     } catch (error) {
       console.error('Error updating booking status:', error);
       return null;
+    }
+  },
+
+  async updateBookingRoute(
+    id: string,
+    optimizedRoute: NonNullable<BookingRequest['optimizedRoute']>
+  ): Promise<void> {
+    try {
+      const ref = doc(db, 'bookings', id);
+      await updateDoc(ref, {
+        optimizedRoute,
+        distanceKm: optimizedRoute.distanceKm,
+        recommendedEtaMinutes: optimizedRoute.durationMins,
+      } as any);
+    } catch (error) {
+      console.warn('Error persisting booking optimizedRoute:', id, error);
     }
   },
 
@@ -373,6 +378,79 @@ export const FirestoreService = {
         callback([]);
       }
     );
+  },
+
+  subscribeCustomerBookings(customerId: string, callback: (bookings: BookingRequest[]) => void): () => void {
+    const safeId = (customerId || '').trim();
+    if (!safeId || safeId === 'guest-customer') {
+      callback([]);
+      return () => {};
+    }
+    const q = query(collection(db, 'bookings'), where('customerId', '==', safeId));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as BookingRequest))
+          .filter((b) => b.customerId === safeId);
+        callback(list);
+      },
+      (error) => {
+        console.error('Customer bookings snapshot error:', error);
+        callback([]);
+      }
+    );
+  },
+
+  subscribeCustomers(callback: (customers: CustomerProfile[]) => void): () => void {
+    const q = collection(db, 'users');
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ uid: d.id, ...d.data() } as CustomerProfile))
+          .filter((u) => u.role === 'customer');
+        callback(list);
+      },
+      (error) => {
+        console.error('Customers snapshot error:', error);
+        callback([]);
+      }
+    );
+  },
+
+  async loadCustomerAiState(customerId: string): Promise<{ history?: any[]; memory?: Record<string, any>; orderDraft?: any } | null> {
+    if (!customerId || customerId === 'guest-customer') return null;
+    try {
+      const snap = await getDoc(doc(db, 'users', customerId, 'aiState', 'default'));
+      if (snap.exists()) {
+        return snap.data() as { history?: any[]; memory?: Record<string, any>; orderDraft?: any };
+      }
+    } catch {
+      // Offline / unauthenticated fallback
+    }
+    return null;
+  },
+
+  async saveCustomerAiState(
+    customerId: string,
+    payload: { history: any[]; memory: Record<string, any>; orderDraft?: any }
+  ): Promise<void> {
+    if (!customerId || customerId === 'guest-customer') return;
+    try {
+      await setDoc(
+        doc(db, 'users', customerId, 'aiState', 'default'),
+        {
+          history: payload.history.slice(-30),
+          memory: payload.memory,
+          orderDraft: payload.orderDraft || null,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch {
+      // Ignore write error when offline
+    }
   },
 
   // ================= MESSAGES =================

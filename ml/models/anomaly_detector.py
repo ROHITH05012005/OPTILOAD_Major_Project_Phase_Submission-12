@@ -128,10 +128,14 @@ class LogisticsAnomalyDetector:
     def load(self):
         path = settings.MODEL_DIR / "anomaly_detector.joblib"
         if path.exists():
-            data = joblib.load(path)
-            self.model = data["model"]
-            self.metrics = data.get("metrics", {})
-        else:
-            self.train()
+            try:
+                data = joblib.load(path)
+                self.model = data.get("model")
+                self.metrics = data.get("metrics", {})
+                if self.model is not None:
+                    return
+            except Exception as e:
+                print(f"Notice: unpickling anomaly_detector ({e}), fitting baseline...")
+        self.train()
 
 anomaly_detector = LogisticsAnomalyDetector()

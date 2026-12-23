@@ -15,6 +15,38 @@ export interface LiveTelemetryItem {
 type TelemetryCallback = (telemetryList: LiveTelemetryItem[], latest?: LiveTelemetryItem) => void;
 type StatusCallback = (connected: boolean) => void;
 
+function getApiHost(): string {
+  if (typeof window !== 'undefined') {
+    const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+    if (envUrl) {
+      try {
+        const parsed = new URL(envUrl);
+        return parsed.host;
+      } catch {}
+    }
+    const hostname = window.location.hostname || 'localhost';
+    return `${hostname}:8000`;
+  }
+  return 'localhost:8000';
+}
+
+function getWsUrl(): string {
+  if (typeof window !== 'undefined') {
+    const isSecure = window.location.protocol === 'https:';
+    const proto = isSecure ? 'wss:' : 'ws:';
+    return `${proto}//${getApiHost()}/api/v1/telemetry/ws`;
+  }
+  return 'ws://localhost:8000/api/v1/telemetry/ws';
+}
+
+function getHttpTelemetryUrl(): string {
+  if (typeof window !== 'undefined') {
+    const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    return `${proto}//${getApiHost()}/api/v1/telemetry/gps`;
+  }
+  return 'http://localhost:8000/api/v1/telemetry/gps';
+}
+
 class WebSocketTelemetryService {
   private ws: WebSocket | null = null;
   private reconnectTimeout: any = null;
@@ -22,7 +54,9 @@ class WebSocketTelemetryService {
   private shouldReconnect: boolean = true;
   private listeners: Set<TelemetryCallback> = new Set();
   private statusListeners: Set<StatusCallback> = new Set();
-  private wsUrl: string = 'ws://localhost:8000/api/v1/telemetry/ws';
+  private get wsUrl(): string {
+    return getWsUrl();
+  }
 
   connect() {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
@@ -101,7 +135,7 @@ class WebSocketTelemetryService {
       );
     } else {
       // Fallback to HTTP POST if WebSocket isn't yet ready
-      fetch('http://localhost:8000/api/v1/telemetry/gps', {
+      fetch(getHttpTelemetryUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

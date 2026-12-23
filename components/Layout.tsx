@@ -4,11 +4,14 @@ import { Menu, Truck, Lock, LogIn, Sparkles, Box, Compass } from 'lucide-react';
 import { DarkModeToggle } from './DarkModeToggle';
 import { useLocation, Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { LandingChatbot } from './LandingChatbot';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const { isLoggedIn, showAuthModal } = useAuth();
+  const { isLoggedIn, userRole, showAuthModal } = useAuth();
+  const isCustomerPage =
+    isLoggedIn && userRole === 'customer' && ['/book', '/track', '/customer'].includes(location.pathname);
 
   const pathTitles: Record<string, string> = {
     '/dashboard': 'Executive Mission Control',
@@ -153,6 +156,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </div>
               </footer>
             </div>
+            {isCustomerPage && <LandingChatbot />}
           </div>
           );
 };

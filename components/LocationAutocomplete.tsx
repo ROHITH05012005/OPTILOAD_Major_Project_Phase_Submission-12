@@ -44,6 +44,8 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
     const val = e.target.value;
     setQuery(val);
     setIsOpen(true);
+    // Clear previously verified coordinates immediately when user edits text manually
+    onChange(val, '', undefined, undefined);
 
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
@@ -112,6 +114,7 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
             suggestions.map((s, idx) => (
               <button
                 key={`${s.lat}-${s.lng}-${idx}`}
+                type="button"
                 onClick={() => handleSelect(s)}
                 className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-0 transition-colors group"
               >

@@ -1,9 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { auth, db, doc, getDoc, onAuthStateChanged, signOut } from '../services/firebase';
+import { ApiClient } from '../services/apiClient';
+import { SINGLE_ADMIN_EMAIL } from '../services/rbacAuth';
+import { StorageService } from '../services/storage';
 
 interface AuthState {
   isLoggedIn: boolean;
+  authLoading: boolean;
   userRole: string | null;
   username: string | null;
+  customerId: string | null;
+  driverId: string | null;
+  userEmail: string | null;
 }
 
 interface AuthContextType extends AuthState {
@@ -11,59 +19,98 @@ interface AuthContextType extends AuthState {
   showAuthModal: () => void;
   hideAuthModal: () => void;
   isAuthModalOpen: boolean;
-  /** Call after a successful login to refresh context state */
+  /** Call after a successful login to refresh verified state from Cloud Firestore */
   refreshAuth: () => void;
   logout: () => void;
 }
+
+const EMPTY_AUTH: AuthState = {
+  isLoggedIn: false,
+  authLoading: false,
+  userRole: null,
+  username: null,
+  customerId: null,
+  driverId: null,
+  userEmail: null,
+};
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [auth, setAuth] = useState<AuthState>({
-    isLoggedIn: false,
-    userRole: null,
-    username: null,
+  const [authState, setAuthState] = useState<AuthState>({
+    ...EMPTY_AUTH,
+    authLoading: true,
   });
 
-  const readAuth = useCallback((): AuthState => {
-    // Check clean session state (defaults to false for any new/guest visitor)
-    const isAuth = localStorage.getItem('optiload_authenticated') === 'true';
-    return {
-      isLoggedIn: isAuth,
-      userRole: isAuth ? localStorage.getItem('userRole') : null,
-      username: isAuth ? localStorage.getItem('username') : null,
-    };
+  const hydrateUserFromFirestore = useCallback(async (fbUser: any) => {
+    if (!fbUser) {
+      setAuthState(EMPTY_AUTH);
+      return;
+    }
+
+    try {
+      const snap = await getDoc(doc(db, 'users', fbUser.uid));
+      const data = snap.exists() ? (snap.data() as any) : null;
+      const emailLower = (fbUser.email || '').trim().toLowerCase();
+
+      if (!data?.role) {
+        // Fallback: check admin email or unverified user
+        if (emailLower === SINGLE_ADMIN_EMAIL) {
+          setAuthState({
+            isLoggedIn: true,
+            authLoading: false,
+            userRole: 'admin',
+            username: 'Operations Administrator',
+            customerId: null,
+            driverId: null,
+            userEmail: fbUser.email || SINGLE_ADMIN_EMAIL,
+          });
+          void StorageService.hydrate();
+          return;
+        }
+        setAuthState(EMPTY_AUTH);
+        return;
+      }
+
+      const role = String(data.role).toLowerCase();
+      if (role === 'admin' && emailLower !== SINGLE_ADMIN_EMAIL) {
+        await signOut(auth).catch(() => {});
+        setAuthState(EMPTY_AUTH);
+        return;
+      }
+
+      setAuthState({
+        isLoggedIn: true,
+        authLoading: false,
+        userRole: role,
+        username: data.displayName || fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
+        customerId: role === 'customer' ? fbUser.uid : null,
+        driverId: role === 'driver' ? data.driverId || fbUser.uid : null,
+        userEmail: fbUser.email || data.email || null,
+      });
+      void StorageService.hydrate();
+    } catch {
+      setAuthState(EMPTY_AUTH);
+    }
   }, []);
 
   useEffect(() => {
-    // Clear any stale legacy keys from old builds so all visitors start as clean guests
-    localStorage.removeItem('isLoggedIn');
-
-    setAuth(readAuth());
-
-    // Listen for storage events (cross-tab login/logout)
-    const handleStorage = () => setAuth(readAuth());
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, [readAuth]);
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      void hydrateUserFromFirestore(fbUser);
+    });
+    return () => unsub();
+  }, [hydrateUserFromFirestore]);
 
   const refreshAuth = useCallback(() => {
-    setAuth(readAuth());
+    void hydrateUserFromFirestore(auth.currentUser);
     setIsAuthModalOpen(false);
-  }, [readAuth]);
+  }, [hydrateUserFromFirestore]);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('optiload_authenticated');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('driverId');
-    localStorage.removeItem('driverName');
-    localStorage.removeItem('logiload_jwt_token');
-    localStorage.removeItem('username');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userPhoto');
-    localStorage.removeItem('isLoggedIn');
-    setAuth({ isLoggedIn: false, userRole: null, username: null });
+    ApiClient.setToken(null);
+    void signOut(auth).catch(() => {});
+    setAuthState(EMPTY_AUTH);
   }, []);
 
   const showAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
@@ -72,7 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider
       value={{
-        ...auth,
+        ...authState,
         isAuthModalOpen,
         showAuthModal,
         hideAuthModal,

@@ -86,23 +86,36 @@ def get_inventory_items(db: Session = Depends(get_db)):
 
 @router.post("/items")
 def save_inventory_items(items: List[CargoItemSchema], db: Session = Depends(get_db)):
-    # Sync items in DB
-    db.query(CargoItem).delete()
+    # Upsert items in DB to preserve inventory data
     for it in items:
-        c = CargoItem(
-            id=it.id or f"item-{it.name}",
-            name=it.name,
-            quantity=it.quantity,
-            length_cm=it.dimensions.length,
-            width_cm=it.dimensions.width,
-            height_cm=it.dimensions.height,
-            weight_kg=it.weight,
-            color=it.color,
-            is_fragile=it.isFragile,
-            is_stackable=it.isStackable,
-            city=it.city
-        )
-        db.add(c)
+        item_id = it.id or f"item-{it.name}"
+        existing = db.query(CargoItem).filter(CargoItem.id == item_id).first()
+        if existing:
+            existing.name = it.name
+            existing.quantity = it.quantity
+            existing.length_cm = it.dimensions.length
+            existing.width_cm = it.dimensions.width
+            existing.height_cm = it.dimensions.height
+            existing.weight_kg = it.weight
+            existing.color = it.color
+            existing.is_fragile = it.isFragile
+            existing.is_stackable = it.isStackable
+            existing.city = it.city
+        else:
+            c = CargoItem(
+                id=item_id,
+                name=it.name,
+                quantity=it.quantity,
+                length_cm=it.dimensions.length,
+                width_cm=it.dimensions.width,
+                height_cm=it.dimensions.height,
+                weight_kg=it.weight,
+                color=it.color,
+                is_fragile=it.isFragile,
+                is_stackable=it.isStackable,
+                city=it.city
+            )
+            db.add(c)
     db.commit()
     return {"message": f"Saved {len(items)} items"}
 

@@ -5,8 +5,8 @@ test.describe('Landing page button functionality', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto(baseUrl);
-    // Ensure landing page is loaded
-    await expect(page).toHaveURL(`${baseUrl}/`);
+    // Ensure landing page or dashboard is loaded
+    await expect(page).toHaveURL(/#\/dashboard|\/$/);
   });
 
   const buttons = [

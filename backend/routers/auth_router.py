@@ -39,12 +39,20 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="Username already taken")
         
+    # Enforce only the 3 allowed roles (customer self-signup; admin/driver managed separately)
+    allowed_roles = {"customer", "driver", "admin"}
+    requested_role = (user_data.role or "customer").lower()
+    if requested_role not in allowed_roles:
+        raise HTTPException(status_code=400, detail="Invalid role. Allowed roles: customer, admin, driver")
+    if requested_role != "customer":
+        raise HTTPException(status_code=403, detail="Public registration is only permitted for customer accounts.")
+
     new_user = User(
         username=user_data.username,
         email=user_data.email,
         hashed_password=get_password_hash(user_data.password),
         full_name=user_data.full_name,
-        role=user_data.role or "driver"
+        role="customer"
     )
     db.add(new_user)
     db.commit()

@@ -5,21 +5,30 @@ import { useAuth } from '../contexts/AuthContext';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'admin' | 'driver' | 'manager' | 'dealer';
+  requiredRole?: 'admin' | 'driver' | 'customer';
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   requiredRole,
 }) => {
-  const { isLoggedIn, userRole, showAuthModal } = useAuth();
+  const { isLoggedIn, authLoading, userRole, showAuthModal } = useAuth();
 
-  // If user is not logged in, pop open the sign-in modal automatically
+  // If user is not logged in (after Firebase Auth resolves), pop open the sign-in modal
   useEffect(() => {
-    if (!isLoggedIn) {
+    if (!authLoading && !isLoggedIn) {
       showAuthModal();
     }
-  }, [isLoggedIn, showAuthModal]);
+  }, [authLoading, isLoggedIn, showAuthModal]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs font-semibold uppercase tracking-wider">Verifying Cloud Session...</span>
+      </div>
+    );
+  }
 
   // If not logged in, render an elegant locked screen with quick action to open modal
   if (!isLoggedIn) {
@@ -71,10 +80,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // If a specific role is required and doesn't match
   if (requiredRole && userRole !== requiredRole) {
-    if (userRole === 'admin' || userRole === 'manager' || userRole === 'dealer') {
+    if (userRole === 'admin') {
       return <Navigate to="/admin" replace />;
     } else if (userRole === 'driver') {
       return <Navigate to="/driver" replace />;
+    } else if (userRole === 'customer') {
+      return <Navigate to="/customer" replace />;
     }
     return <Navigate to="/dashboard" replace />;
   }

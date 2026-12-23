@@ -250,8 +250,18 @@ class VisionDetectResponse(BaseModel):
 class ChatMessageInput(BaseModel):
     message: str
     history: Optional[List[Dict[str, str]]] = None
+    customer_context: Optional[Dict[str, Any]] = None
 
 class ChatMessageResponse(BaseModel):
     response: str
     tools_called: List[str]
     grounding_data: Optional[Dict[str, Any]] = None
+
+class LoadAnalysisRequest(BaseModel):
+    kind: str  # "stability" | "insight"
+    metrics: Dict[str, Any]
+
+class LoadAnalysisResponse(BaseModel):
+    text: str
+    source: str  # "openrouter" | "local"
+    model: Optional[str] = None

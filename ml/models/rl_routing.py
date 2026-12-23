@@ -57,14 +57,34 @@ class RLRouteOptimizer:
         Optimizes multi-stop sequence combining GNN graph corridor embeddings with PPO policy.
         Compares directly against OSRM / nearest-neighbor baseline.
         """
-        if len(stops) <= 1:
+        if len(stops) == 0:
             return {
-                "ordered_stops": stops,
+                "ordered_stops": [],
                 "total_distance_km": 0.0,
                 "estimated_time_mins": 0.0,
                 "estimated_cost_inr": 0.0,
                 "improvement_vs_baseline_pct": 0.0,
-                "baseline_metrics": {"distance_km": 0.0, "cost_inr": 0.0}
+                "algorithm_used": "GNN + PPO Point-to-Point" if algorithm == "gnn_ppo" else "Baseline OSRM",
+                "model_version": self.model_version,
+                "baseline_metrics": {"distance_km": 0.0, "cost_inr": 0.0},
+            }
+
+        if len(stops) == 1:
+            direct_km = haversine_km(
+                origin["lat"], origin["lng"],
+                stops[0]["lat"], stops[0]["lng"]
+            ) * 1.18
+            est_time_mins = round((direct_km / 52.0) * 60.0)
+            est_cost_inr = round(direct_km * 0.32 * 90.0 + direct_km * 2.2 + 250.0)
+            return {
+                "ordered_stops": stops,
+                "total_distance_km": round(direct_km, 1),
+                "estimated_time_mins": est_time_mins,
+                "estimated_cost_inr": est_cost_inr,
+                "improvement_vs_baseline_pct": 0.0,
+                "algorithm_used": "GNN + PPO Point-to-Point" if algorithm == "gnn_ppo" else "Baseline OSRM",
+                "model_version": self.model_version,
+                "baseline_metrics": {"distance_km": round(direct_km, 1), "cost_inr": est_cost_inr},
             }
             
         all_stops = [origin] + stops

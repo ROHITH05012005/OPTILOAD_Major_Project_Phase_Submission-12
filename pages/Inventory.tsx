@@ -23,7 +23,8 @@ export const Inventory: React.FC = () => {
   const [tempDims, setTempDims] = useState<Dimensions>({ length: 0, width: 0, height: 0 });
 
   useEffect(() => {
-    setItems(StorageService.getItems());
+    void StorageService.hydrate().then(() => setItems(StorageService.getItems()));
+    return StorageService.subscribe(() => setItems(StorageService.getItems()));
   }, []);
 
   // Get color based on weight and fragility

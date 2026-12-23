@@ -6,15 +6,9 @@ const ADMIN_CREDENTIALS = {
   password: 'logiload2024' // In a real app, this would be hashed
 };
 
-const MANAGER_CREDENTIALS = {
-  username: 'manager',
-  password: 'manager2024'
-};
-
-const DEALER_CREDENTIALS = {
-  username: 'dealer',
-  password: 'dealer2024'
-};
+export type DriverAvailability = 'available' | 'busy' | 'offline';
+export type TransportModality = 'road' | 'air' | 'sea';
+export type DeliveryPriority = 'economy' | 'balanced' | 'express';
 
 // Driver data structure
 export interface DriverData {
@@ -26,6 +20,10 @@ export interface DriverData {
   phone: string;
   truckId?: string;
   licenseNumber: string;
+  availabilityStatus?: DriverAvailability;
+  currentCity?: string;
+  currentLat?: number;
+  currentLng?: number;
 }
 
 // Delivery status enum
@@ -42,12 +40,24 @@ export interface DeliveryData {
   customerPhone: string;
   pickupLocation: string;
   dropLocation: string;
+  pickupCoords?: { lat: number; lng: number };
+  dropCoords?: { lat: number; lng: number };
+  transportMode?: TransportModality;
+  deliveryPriority?: DeliveryPriority;
+  distanceKm?: number;
+  recommendedEtaMinutes?: number;
+  recommendedDeliveryWindow?: string;
   packageWeight: number;
-  packageDimensions: { length: number; width: number; height: number };
+  packageDimensions?: { length: number; width: number; height: number };
   packageNotes: string;
   scheduledTime: string;
   status: DeliveryStatus;
   assignedDriverId?: string;
+  bookingId?: string;
+  bookingIds?: string[];
+  recommendedTruckId?: string;
+  recommendedTruckName?: string;
+  optimizedStops?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -57,7 +67,7 @@ export interface MessageData {
   id: string;
   deliveryId: string;
   senderId: string;
-  senderRole: 'admin' | 'driver' | 'customer' | 'manager' | 'dealer';
+  senderRole: 'admin' | 'driver' | 'customer';
   content: string;
   timestamp: string;
   read: boolean;
@@ -66,13 +76,33 @@ export interface MessageData {
 // Booking request data structure
 export interface BookingRequest {
   id: string;
+  customerId?: string;
+  customerEmail?: string;
   customerName: string;
   customerPhone: string;
   pickupLocation: string;
   dropLocation: string;
+  pickupCoords?: { lat: number; lng: number };
+  dropCoords?: { lat: number; lng: number };
+  transportMode?: TransportModality;
+  deliveryPriority?: DeliveryPriority;
+  distanceKm?: number;
+  recommendedEtaMinutes?: number;
+  recommendedDeliveryWindow?: string;
+  aiEtaSummary?: string;
   scheduledTime: string;
   status: 'pending' | 'approved' | 'rejected';
-  items: any[]; // Parsed from Excel
+  items: any[]; // Parsed from Excel or manual entry
+  assignedDriverId?: string;
+  deliveryId?: string;
+  optimizedRoute?: {
+    distanceKm: number;
+    durationMins: number;
+    costInr: number;
+    policy: string;
+    algorithmUsed: string;
+    updatedAt: string;
+  };
   createdAt: string;
 }
 
@@ -108,30 +138,25 @@ export interface TrackingMilestone {
   humidity?: number;
 }
 
-// Keys for localStorage
+// In-memory store replacing legacy browser storage helpers
 const KEYS = {
   DRIVERS: 'logiload_drivers',
   DELIVERIES: 'logiload_deliveries',
   MESSAGES: 'logiload_messages',
-  BOOKINGS: 'logiload_bookings'
+  BOOKINGS: 'logiload_bookings',
 };
 
-// Helper to get data from storage or use default
+const MEMORY_STORE = new Map<string, any>();
+
 const getFromStorage = <T>(key: string, defaultData: T[]): T[] => {
-  try {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : defaultData;
-  } catch (e) {
-    return defaultData;
-  }
+  return MEMORY_STORE.has(key) ? (MEMORY_STORE.get(key) as T[]) : defaultData;
 };
 
-// Helper to save data to storage
 const saveToStorage = (key: string, data: any) => {
-  localStorage.setItem(key, JSON.stringify(data));
+  MEMORY_STORE.set(key, data);
 };
 
-// Mock driver data (default if storage empty)
+// Mock driver data (default reference list only)
 const DEFAULT_DRIVERS: DriverData[] = [
   {
     id: 'driver-1',
@@ -238,22 +263,6 @@ export const AuthService = {
     return (
       username.toLowerCase() === 'admin' &&
       (password === 'logiload2024' || password === 'admin' || password === 'admin123')
-    );
-  },
-
-  // Manager login
-  loginManager: (username: string, password: string): boolean => {
-    return (
-      username.toLowerCase() === 'manager' &&
-      (password === 'manager2024' || password === 'manager' || password === 'manager123')
-    );
-  },
-
-  // Dealer login
-  loginDealer: (username: string, password: string): boolean => {
-    return (
-      username.toLowerCase() === 'dealer' &&
-      (password === 'dealer2024' || password === 'dealer' || password === 'dealer123')
     );
   },
 

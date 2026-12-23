@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { GuestEstimator } from '../components/GuestEstimator';
-import { LandingChatbot } from '../components/LandingChatbot';
 
 export const Dashboard: React.FC = () => {
   const { isLoggedIn, showAuthModal } = useAuth();
@@ -204,9 +203,6 @@ export const Dashboard: React.FC = () => {
           </button>
         </div>
       </section>
-
-      {/* Autonomous Floating Copilot Chatbot */}
-      <LandingChatbot />
     </div>
   );
 };

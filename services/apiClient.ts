@@ -96,19 +96,15 @@ export interface VisionDetectionResult {
 }
 
 export class ApiClient {
-  private static token: string | null = localStorage.getItem('logiload_jwt_token');
+  // Stored strictly in memory (never in browser localStorage/sessionStorage)
+  private static token: string | null = null;
 
   static setToken(token: string | null) {
     this.token = token;
-    if (token) {
-      localStorage.setItem('logiload_jwt_token', token);
-    } else {
-      localStorage.removeItem('logiload_jwt_token');
-    }
   }
 
   static getToken(): string | null {
-    return this.token || localStorage.getItem('logiload_jwt_token');
+    return this.token;
   }
 
   private static async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -310,11 +306,25 @@ export class ApiClient {
     });
   }
 
-  // ── Grounded Assistant Chat ───────────────────────────────────────────────
-  static async sendChatMessage(message: string): Promise<{ response: string; tools_called: string[]; grounding_data?: any }> {
+  // ── Grounded Assistant Chat & Server-Side AI Analysis ─────────────────────
+  static async sendChatMessage(
+    message: string,
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>,
+    customerContext?: Record<string, any>
+  ): Promise<{ response: string; tools_called: string[]; grounding_data?: any }> {
     return this.request<{ response: string; tools_called: string[]; grounding_data?: any }>('/ai/chat/message', {
       method: 'POST',
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message, history, customer_context: customerContext })
+    });
+  }
+
+  static async analyzeLoad(
+    kind: 'stability' | 'insight',
+    metrics: Record<string, any>
+  ): Promise<{ text: string; source: 'openrouter' | 'local'; model?: string }> {
+    return this.request<{ text: string; source: 'openrouter' | 'local'; model?: string }>('/ai/chat/analyze', {
+      method: 'POST',
+      body: JSON.stringify({ kind, metrics })
     });
   }
 }

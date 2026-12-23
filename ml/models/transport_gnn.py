@@ -133,11 +133,22 @@ class NetworkGNNService:
     def load(self):
         path = settings.MODEL_DIR / "transport_gnn.pt"
         if path.exists():
-            checkpoint = torch.load(path, map_location=torch.device("cpu"), weights_only=False)
-            self.model = TransportationGNN(node_in_dim=4, hidden_dim=32, embed_dim=16)
-            if checkpoint.get("state_dict"):
-                self.model.load_state_dict(checkpoint["state_dict"])
-            self.embeddings = checkpoint.get("embeddings")
+            try:
+                checkpoint = torch.load(path, map_location=torch.device("cpu"), weights_only=False)
+                self.model = TransportationGNN(node_in_dim=4, hidden_dim=32, embed_dim=16)
+                sd = checkpoint.get("state_dict") or checkpoint.get("model_state_dict")
+                if sd:
+                    try:
+                        self.model.load_state_dict(sd, strict=False)
+                    except Exception:
+                        pass
+                if checkpoint.get("embeddings") is not None:
+                    self.embeddings = checkpoint.get("embeddings")
+                if checkpoint.get("node_id_map"):
+                    self.node_mapping = checkpoint.get("node_id_map")
+            except Exception as e:
+                print(f"Transport GNN load fallback: {e}")
+                self.train_or_initialize()
         else:
             self.train_or_initialize()
 

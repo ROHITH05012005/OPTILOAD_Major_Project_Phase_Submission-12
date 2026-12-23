@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package,
@@ -19,12 +19,14 @@ import {
   Phone,
   Shield,
   Radio,
-  ArrowRight
+  ArrowRight,
+  ExternalLink
 } from 'lucide-react';
-import { FirestoreService, DeliveryData, MessageData } from '../services/firestoreService';
+import { FirestoreService, DeliveryData, MessageData, DriverAvailability } from '../services/firestoreService';
 import { TRUCK_OPTIONS } from '../constants';
+import { useAuth } from '../contexts/AuthContext';
 import { wsTelemetryService } from '../services/websocket';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -44,6 +46,7 @@ export const DriverDashboard: React.FC = () => {
   const [messages, setMessages] = useState<MessageData[]>([]);
   const [messagesMap, setMessagesMap] = useState<Record<string, MessageData[]>>({});
   const [driverTruckId, setDriverTruckId] = useState<string | undefined>(undefined);
+  const [availabilityStatus, setAvailabilityStatus] = useState<DriverAvailability>('available');
   const [newMessage, setNewMessage] = useState('');
   const [issueType, setIssueType] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
@@ -57,10 +60,12 @@ export const DriverDashboard: React.FC = () => {
   const [wsConnected, setWsConnected] = useState(false);
   
   const navigate = useNavigate();
+  const { logout, driverId: authDriverId, username } = useAuth();
+  const lastDriverGpsSyncRef = useRef<number>(0);
+  const [savedCoords, setSavedCoords] = useState<{ lat: number; lng: number; city?: string } | null>(null);
 
-  // Get driver info from localStorage
-  const driverId = localStorage.getItem('driverId') || 'driver-1';
-  const driverName = localStorage.getItem('driverName') || 'Raj Kumar';
+  const driverId = authDriverId || '';
+  const driverName = username || 'Driver';
 
   // Listen for WebSocket connection status
   useEffect(() => {
@@ -68,10 +73,10 @@ export const DriverDashboard: React.FC = () => {
     return unsub;
   }, []);
 
-  // HTML5 Live Smartphone GPS Transmitter via WebSockets
+  // HTML5 Live Smartphone GPS Transmitter via WebSockets + throttled Firestore location sync
   useEffect(() => {
     let watchId: number | null = null;
-    if (isGpsStreaming && 'geolocation' in navigator) {
+    if (isGpsStreaming && driverId && 'geolocation' in navigator) {
       wsTelemetryService.connect();
       watchId = navigator.geolocation.watchPosition(
         (position) => {
@@ -79,18 +84,23 @@ export const DriverDashboard: React.FC = () => {
           const currentSpeedKmh = speed !== null && speed > 0 ? Math.round(speed * 3.6) : 0;
           setLiveCoords({ lat: latitude, lng: longitude, accuracy: Math.round(accuracy), speed: currentSpeedKmh });
           setGpsError(null);
-          
-          // Transmit zero-latency telemetry packet over WebSocket
+
           wsTelemetryService.sendGpsPing({
             driver_id: driverId,
             driver_name: driverName,
-            vehicle_id: 'tata-1109',
+            vehicle_id: driverTruckId || 'unassigned',
             lat: latitude,
             lng: longitude,
             accuracy: accuracy || 10.0,
             speed: currentSpeedKmh,
             heading: heading || 0.0
           });
+
+          const now = Date.now();
+          if (now - lastDriverGpsSyncRef.current > 15000) {
+            lastDriverGpsSyncRef.current = now;
+            FirestoreService.updateDriver(driverId, { currentLat: latitude, currentLng: longitude });
+          }
         },
         (err) => {
           console.warn('Phone GPS error:', err.message);
@@ -102,12 +112,20 @@ export const DriverDashboard: React.FC = () => {
     return () => {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
-  }, [isGpsStreaming, driverId, driverName]);
+  }, [isGpsStreaming, driverId, driverName, driverTruckId]);
 
   // Load live deliveries & subscribe
   useEffect(() => {
+    if (!driverId) {
+      setDeliveries([]);
+      return;
+    }
     FirestoreService.getDriverById(driverId).then(d => {
       if (d?.truckId) setDriverTruckId(d.truckId);
+      if (d?.availabilityStatus) setAvailabilityStatus(d.availabilityStatus);
+      if (d?.currentLat !== undefined && d?.currentLng !== undefined) {
+        setSavedCoords({ lat: d.currentLat, lng: d.currentLng, city: d.currentCity });
+      }
     });
 
     const unsubDeliveries = FirestoreService.subscribeDeliveries((allDeliveries) => {
@@ -134,12 +152,15 @@ export const DriverDashboard: React.FC = () => {
   }, [showMessageModal, selectedDelivery]);
 
   const handleLogout = () => {
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('driverId');
-    localStorage.removeItem('driverName');
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('logiload_jwt_token');
+    logout();
     navigate('/login');
+  };
+
+  const handleAvailabilityChange = async (next: DriverAvailability) => {
+    setAvailabilityStatus(next);
+    if (driverId) {
+      await FirestoreService.updateDriver(driverId, { availabilityStatus: next });
+    }
   };
 
   const handleStatusChange = async (deliveryId: string, status: DeliveryData['status']) => {
@@ -148,6 +169,11 @@ export const DriverDashboard: React.FC = () => {
       setDeliveries(prev => prev.map(d => d.id === deliveryId ? updatedDelivery : d));
       if (selectedDelivery && selectedDelivery.id === deliveryId) {
         setSelectedDelivery(updatedDelivery);
+      }
+      if (status === 'delivered' || status === 'completed') {
+        handleAvailabilityChange('available');
+      } else if (status === 'on-the-way-to-pickup' || status === 'on-the-way') {
+        handleAvailabilityChange('busy');
       }
     }
   };
@@ -217,8 +243,15 @@ export const DriverDashboard: React.FC = () => {
   };
 
   const truck = driverTruckId ? TRUCK_OPTIONS.find(t => t.id === driverTruckId) : null;
-  const activeTrips = deliveries.filter(d => !['completed', 'cancelled'].includes(d.status));
+  const activeTrips = deliveries.filter(d => !['delivered', 'completed', 'cancelled'].includes(d.status));
   const completedTrips = deliveries.filter(d => ['completed', 'delivered'].includes(d.status));
+  const driverMapCenter: [number, number] = liveCoords
+    ? [liveCoords.lat, liveCoords.lng]
+    : activeTrips[0]?.pickupCoords
+      ? [activeTrips[0].pickupCoords.lat, activeTrips[0].pickupCoords.lng]
+      : savedCoords
+        ? [savedCoords.lat, savedCoords.lng]
+        : [20.5937, 78.9629];
 
   return (
     <div className="w-full space-y-6 text-slate-900 dark:text-slate-100 pb-12">
@@ -242,6 +275,26 @@ export const DriverDashboard: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                {([
+                  { id: 'available', label: 'Available', activeClass: 'bg-emerald-600 text-white' },
+                  { id: 'busy', label: 'Busy', activeClass: 'bg-amber-600 text-white' },
+                  { id: 'offline', label: 'Offline', activeClass: 'bg-slate-600 text-white' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleAvailabilityChange(opt.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                      availabilityStatus === opt.id
+                        ? opt.activeClass
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               {truck && (
                 <div className="hidden sm:block text-right bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-lg shadow-sm">
                   <p className="text-xs font-bold text-slate-900 dark:text-white">{truck.name}</p>
@@ -352,7 +405,7 @@ export const DriverDashboard: React.FC = () => {
           </div>
           <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-center">
             <p className="text-xl font-bold text-brand-400">
-              {deliveries.length > 0 ? Math.round((completedTrips.length / deliveries.length) * 100) : 100}%
+              {deliveries.length > 0 ? `${Math.round((completedTrips.length / deliveries.length) * 100)}%` : '0%'}
             </p>
             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Completion</p>
           </div>
@@ -378,9 +431,24 @@ export const DriverDashboard: React.FC = () => {
                   >
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-3">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-bold text-base text-white">{delivery.customerName}</h3>
                           <span className="text-xs text-slate-500 font-mono">Trip #{delivery.id.slice(-6)}</span>
+                          {delivery.bookingIds && delivery.bookingIds.length > 1 && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                              LTL Batch ({delivery.bookingIds.length} Orders)
+                            </span>
+                          )}
+                          {delivery.recommendedTruckName && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              Vehicle: {delivery.recommendedTruckName}
+                            </span>
+                          )}
+                          {delivery.transportMode && (
+                            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                              {delivery.transportMode}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                           <Phone className="h-3 w-3 text-brand-400" />
@@ -402,7 +470,12 @@ export const DriverDashboard: React.FC = () => {
                       <div>
                         <p className="text-slate-500 font-semibold uppercase tracking-wider text-[10px]">Cargo Payload</p>
                         <p className="font-medium text-white mt-0.5">
-                          {delivery.packageWeight} kg ({delivery.packageDimensions.length}×{delivery.packageDimensions.width}×{delivery.packageDimensions.height} cm)
+                          {delivery.packageWeight} kg
+                          {delivery.packageDimensions &&
+                            delivery.packageDimensions.length > 0 &&
+                            delivery.packageDimensions.width > 0 &&
+                            delivery.packageDimensions.height > 0 &&
+                            ` (${delivery.packageDimensions.length}×${delivery.packageDimensions.width}×${delivery.packageDimensions.height} cm)`}
                         </p>
                       </div>
                       <div>
@@ -411,6 +484,16 @@ export const DriverDashboard: React.FC = () => {
                           {new Date(delivery.scheduledTime).toLocaleString()}
                         </p>
                       </div>
+                      {delivery.optimizedStops && delivery.optimizedStops.length > 0 && (
+                        <div className="md:col-span-2 pt-2 border-t border-slate-800/80">
+                          <p className="text-slate-500 font-semibold uppercase tracking-wider text-[10px] mb-1">
+                            AI Optimal Multi-Stop Sequence
+                          </p>
+                          <p className="text-xs font-semibold text-indigo-300">
+                            {delivery.optimizedStops.join(' → ')}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Step-by-Step Milestone Action Controls */}
@@ -475,6 +558,15 @@ export const DriverDashboard: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(delivery.pickupLocation)}&destination=${encodeURIComponent(delivery.dropLocation)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-medium text-indigo-300 bg-indigo-950/50 hover:bg-indigo-600 hover:text-white border border-indigo-500/30 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Navigate</span>
+                        </a>
                         <button
                           onClick={() => openMessageModal(delivery.id)}
                           className="text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
@@ -501,12 +593,12 @@ export const DriverDashboard: React.FC = () => {
         {/* TAB 2: LIVE MAP */}
         {activeTab === 'map' && (
           <div className="space-y-4">
-            <h2 className="text-base font-bold text-white">Live Tracking & Route Corridors</h2>
+            <h2 className="text-base font-bold text-white">Live Tracking &amp; Assigned Route Corridors</h2>
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden h-[450px] shadow-sm relative z-0">
               <MapContainer
                 {...({
-                  center: [19.0760, 72.8777],
-                  zoom: 13,
+                  center: driverMapCenter,
+                  zoom: liveCoords || activeTrips.length > 0 || savedCoords ? 8 : 5,
                   style: { height: '100%', width: '100%' }
                 } as any)}
               >
@@ -516,14 +608,51 @@ export const DriverDashboard: React.FC = () => {
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   } as any)}
                 />
-                <Marker position={[19.0760, 72.8777]}>
-                  <Popup>
-                    <div className="p-1 font-sans">
-                      <p className="font-bold text-slate-900">Your Vehicle Position</p>
-                      <p className="text-xs text-slate-600">Mumbai Operations Sector</p>
-                    </div>
-                  </Popup>
-                </Marker>
+                {(liveCoords || savedCoords) && (
+                  <Marker position={[liveCoords?.lat ?? savedCoords!.lat, liveCoords?.lng ?? savedCoords!.lng]}>
+                    <Popup>
+                      <div className="p-1 font-sans">
+                        <p className="font-bold text-slate-900">{driverName} ({truck?.name || 'Vehicle'})</p>
+                        <p className="text-xs text-slate-600">
+                          {liveCoords ? `Live Phone GPS (${liveCoords.speed} km/h)` : savedCoords?.city || 'Last Known Position'}
+                        </p>
+                      </div>
+                    </Popup>
+                  </Marker>
+                )}
+                {activeTrips.map((del) => {
+                  const pLat = del.pickupCoords?.lat;
+                  const pLng = del.pickupCoords?.lng;
+                  const dLat = del.dropCoords?.lat;
+                  const dLng = del.dropCoords?.lng;
+                  return (
+                    <React.Fragment key={del.id}>
+                      {pLat !== undefined && pLng !== undefined && (
+                        <Marker position={[pLat, pLng]}>
+                          <Popup>
+                            <div className="p-1 font-sans">
+                              <p className="font-bold text-emerald-700 text-xs">PICKUP: {del.customerName}</p>
+                              <p className="text-xs text-slate-600">{del.pickupLocation}</p>
+                            </div>
+                          </Popup>
+                        </Marker>
+                      )}
+                      {dLat !== undefined && dLng !== undefined && (
+                        <Marker position={[dLat, dLng]}>
+                          <Popup>
+                            <div className="p-1 font-sans">
+                              <p className="font-bold text-indigo-700 text-xs">DROP: {del.customerName}</p>
+                              <p className="text-xs text-slate-600">{del.dropLocation}</p>
+                            </div>
+                          </Popup>
+                        </Marker>
+                      )}
+                      {pLat !== undefined && pLng !== undefined && dLat !== undefined && dLng !== undefined && (
+                        <Polyline positions={[[pLat, pLng], [dLat, dLng]]} pathOptions={{ color: '#6366f1', weight: 4 }} />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </MapContainer>
             </div>
           </div>

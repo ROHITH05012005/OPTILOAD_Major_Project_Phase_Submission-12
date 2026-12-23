@@ -1,7 +1,8 @@
-import { initializeApp } from 'firebase/app';
+import { getApps, initializeApp } from 'firebase/app';
 import { 
   getAuth, 
   GoogleAuthProvider, 
+  onAuthStateChanged,
   signInWithPopup, 
   signOut,
   createUserWithEmailAndPassword,
@@ -28,8 +29,11 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+const app = getApps().find((a) => a.name === '[DEFAULT]') || initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+const secondaryApp =
+  getApps().find((a) => a.name === 'adminProvisioner') || initializeApp(firebaseConfig, 'adminProvisioner');
+export const secondaryAuth = getAuth(secondaryApp);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -50,6 +54,7 @@ export async function uploadFileToStorage(file: File | Blob, path: string): Prom
 }
 
 export {
+  onAuthStateChanged,
   signInWithPopup,
   signOut,
   createUserWithEmailAndPassword,

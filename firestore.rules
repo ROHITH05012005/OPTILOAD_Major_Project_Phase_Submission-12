@@ -1,8 +1,91 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'admin@logiload.in' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isDriver() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+    }
+
+    // Users & isolated Customer OptiLoad AI state
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId && request.resource.data.role == 'customer')
+      );
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId &&
+          request.resource.data.role == resource.data.role)
+      );
+      allow delete: if isAdmin();
+
+      match /aiState/{docId} {
+        allow read, write: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Single-Admin lock config
+    match /config/adminLock {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Username -> Email directory (contains ONLY driver login email for username sign-in)
+    match /driver_directory/{username} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin-managed Fleet Drivers
+    match /drivers/{driverId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isDriver() && (
+          resource.data.authUid == request.auth.uid ||
+          resource.data.email == request.auth.token.email
+        )
+      );
+    }
+
+    // Strictly isolated Customer Bookings
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isSignedIn() &&
+        request.resource.data.customerId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Dispatched Deliveries & Dispatch Comms messages
+    match /deliveries/{deliveryId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isDriver();
+
+      match /messages/{msgId} {
+        allow read, create: if isAdmin() || isDriver();
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Cloud Workspaces (3D Load Optimizer & Route Planner state)
+    match /workspaces/{workspaceId} {
+      allow read, write: if isSignedIn();
     }
   }
 }

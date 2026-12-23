@@ -18,53 +18,86 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, setMobileOpen }) =
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { isLoggedIn, userRole, username, showAuthModal, logout } = useAuth();
-  const isAdmin = userRole === 'admin' || userRole === 'manager' || userRole === 'dealer';
+  const isAdmin = userRole === 'admin';
+  const isDriver = userRole === 'driver';
+  const isCustomer = userRole === 'customer';
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    if (path === '/optimizer') return ['/optimizer', '/air-optimizer', '/sea-optimizer'].includes(location.pathname);
+    if (path === '/route') return ['/route', '/air-route', '/sea-route'].includes(location.pathname);
+    if (path === '/book') return ['/book', '/customer'].includes(location.pathname);
+    return location.pathname === path;
+  };
 
-  const navGroups = [
-    {
-      title: 'Operations',
-      items: [
-        ...(!isAdmin ? [{ name: 'Dashboard', path: '/dashboard', icon: BarChart3, badge: 'Free', isPro: false }] : []),
-        { name: 'Command Center', path: '/admin', icon: Shield, badge: isLoggedIn ? null : 'Pro 🔒', isPro: !isLoggedIn },
-        { name: 'AI Analytics', path: '/performance', icon: TrendingUp, badge: isLoggedIn ? 'AI' : 'Pro 🔒', isPro: !isLoggedIn },
+  const navGroups = isCustomer
+    ? [
+        {
+          title: 'Customer Portal',
+          items: [
+            { name: 'Book Order', path: '/book', icon: Package, badge: null, isPro: false },
+            { name: 'Track Orders', path: '/track', icon: Navigation, badge: 'Live', isPro: false },
+          ],
+        },
       ]
-    },
-    {
-      title: '3D Packing',
-      items: [
-        { name: '3D Truck Load', path: '/optimizer', icon: Box, badge: isLoggedIn ? 'Land' : 'Pro 🔒', isPro: !isLoggedIn },
-        { name: 'Air Cargo ULD', path: '/air-optimizer', icon: Plane, badge: isLoggedIn ? 'Air' : 'Pro 🔒', isPro: !isLoggedIn },
-        { name: 'Sea Container', path: '/sea-optimizer', icon: Anchor, badge: isLoggedIn ? 'Sea' : 'Pro 🔒', isPro: !isLoggedIn },
-      ]
-    },
-    {
-      title: 'Multi-Modal Routing',
-      items: [
-        { name: 'Road Routes (RL)', path: '/route', icon: Map, badge: isLoggedIn ? null : 'Pro 🔒', isPro: !isLoggedIn },
-        { name: 'Air Routes', path: '/air-route', icon: Navigation, badge: isLoggedIn ? null : 'Pro 🔒', isPro: !isLoggedIn },
-        { name: 'Sea Sea-Lanes', path: '/sea-route', icon: Waves, badge: isLoggedIn ? null : 'Pro 🔒', isPro: !isLoggedIn },
-      ]
-    },
-    {
-      title: 'Assets & Fleet',
-      items: [
-        { name: 'Cargo Inventory', path: '/inventory', icon: Package, badge: 'Free', isPro: false },
-        { name: 'Fleet Trucks', path: '/trucks', icon: Truck, badge: 'Free', isPro: false },
-        { name: 'Book Shipment', path: '/book', icon: Box, badge: 'Free', isPro: false },
-      ]
-    }
-  ];
+    : isDriver
+      ? [
+          {
+            title: 'Driver Operations',
+            items: [
+              { name: 'Driver Console', path: '/driver', icon: Truck, badge: 'Duty', isPro: false },
+            ],
+          },
+        ]
+      : isAdmin
+        ? [
+            {
+              title: 'Operations',
+              items: [
+                { name: 'Command Center', path: '/admin', icon: Shield, badge: null, isPro: false },
+                { name: 'AI Analytics', path: '/performance', icon: TrendingUp, badge: 'AI', isPro: false },
+              ],
+            },
+            {
+              title: 'Optimization & Routing',
+              items: [
+                { name: '3D Load Optimizer', path: '/optimizer', icon: Box, badge: 'Land/Air/Sea', isPro: false },
+                { name: 'Route Planner', path: '/route', icon: Map, badge: 'Road/Air/Sea', isPro: false },
+              ],
+            },
+            {
+              title: 'Assets',
+              items: [
+                { name: 'Cargo Inventory', path: '/inventory', icon: Package, badge: null, isPro: false },
+              ],
+            },
+          ]
+        : [
+            {
+              title: 'Overview',
+              items: [
+                { name: 'Dashboard', path: '/dashboard', icon: BarChart3, badge: 'Free', isPro: false },
+                { name: 'Book Order', path: '/book', icon: Package, badge: 'Sign In', isPro: true },
+                { name: 'Track Orders', path: '/track', icon: Navigation, badge: 'Sign In', isPro: true },
+              ],
+            },
+            {
+              title: 'Optimization & Routing',
+              items: [
+                { name: '3D Load Optimizer', path: '/optimizer', icon: Box, badge: 'Pro 🔒', isPro: true },
+                { name: 'Route Planner', path: '/route', icon: Map, badge: 'Pro 🔒', isPro: true },
+                { name: 'AI Analytics', path: '/performance', icon: TrendingUp, badge: 'Pro 🔒', isPro: true },
+              ],
+            },
+          ];
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 select-none transition-colors">
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/90 relative">
         <Link 
-          to={isAdmin ? "/admin" : "/dashboard"} 
+          to={isAdmin ? "/admin" : isDriver ? "/driver" : isCustomer ? "/book" : "/dashboard"} 
           className={`flex items-center gap-2.5 group ${collapsed && !mobileOpen ? 'w-full justify-center' : ''}`}
-          title={isAdmin ? "OptiLoad Command Center" : "OptiLoad Dashboard"}
+          title={isAdmin ? "OptiLoad Command Center" : isDriver ? "Driver Console" : isCustomer ? "Customer Portal" : "OptiLoad Dashboard"}
         >
           <div className="bg-gradient-to-tr from-brand-600 to-blue-500 p-2 rounded-xl shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform flex-shrink-0">
             <Truck className="w-5 h-5 text-white" strokeWidth={2.5} />

@@ -1,26 +1,30 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { HashRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { Dashboard } from './pages/Dashboard';
-import { Inventory } from './pages/Inventory';
-import { Trucks } from './pages/Trucks';
-import { Optimizer } from './pages/Optimizer';
-import { RoutePlanner } from './pages/RoutePlanner';
-import { Login } from './pages/Login';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { DriverDashboard } from './pages/DriverDashboard';
-import { BookService } from './pages/BookService';
-import { Performance } from './pages/Performance';
-import { AirOptimizer } from './pages/AirOptimizer';
-import { SeaOptimizer } from './pages/SeaOptimizer';
-import { AirRoutePlanner } from './pages/AirRoutePlanner';
-import { SeaRoutePlanner } from './pages/SeaRoutePlanner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { DarkModeProvider } from './contexts/DarkModeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { AuthModal } from './components/AuthModal';
 
-// Simple error boundary component
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Inventory = lazy(() => import('./pages/Inventory').then((m) => ({ default: m.Inventory })));
+const Trucks = lazy(() => import('./pages/Trucks').then((m) => ({ default: m.Trucks })));
+const BookService = lazy(() => import('./pages/BookService').then((m) => ({ default: m.BookService })));
+const TrackOrders = lazy(() => import('./pages/TrackOrders').then((m) => ({ default: m.TrackOrders })));
+const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const DriverDashboard = lazy(() => import('./pages/DriverDashboard').then((m) => ({ default: m.DriverDashboard })));
+const UnifiedOptimizer = lazy(() => import('./pages/UnifiedOptimizer').then((m) => ({ default: m.UnifiedOptimizer })));
+const UnifiedRoutePlanner = lazy(() => import('./pages/UnifiedRoutePlanner').then((m) => ({ default: m.UnifiedRoutePlanner })));
+const Performance = lazy(() => import('./pages/Performance').then((m) => ({ default: m.Performance })));
+
+const PageLoader: React.FC = () => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+    <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+    <span className="text-xs font-semibold uppercase tracking-wider">Loading Module...</span>
+  </div>
+);
+
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { hasError: boolean; errorMessage: string }
@@ -72,36 +76,34 @@ const App: React.FC = () => {
         <AuthProvider>
           <HashRouter>
             <AuthModal />
-            <Routes>
-              {/* Standalone login page */}
-              <Route path="/login" element={<Login />} />
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/login" element={<Login />} />
 
-              {/* Main application wrapped with persistent layout */}
-              <Route element={<Layout><Outlet /></Layout>}>
-                {/* Landing redirect to Dashboard - users land directly into the app */}
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route element={<Layout><Suspense fallback={<PageLoader />}><Outlet /></Suspense></Layout>}>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-                {/* Free Tier / Guest Features */}
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/inventory" element={<Inventory />} />
-                <Route path="/trucks" element={<Trucks />} />
-                <Route path="/book" element={<BookService />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/inventory" element={<Inventory />} />
+                  <Route path="/trucks" element={<Trucks />} />
+                  <Route path="/book" element={<ProtectedRoute requiredRole="customer"><BookService /></ProtectedRoute>} />
+                  <Route path="/track" element={<ProtectedRoute requiredRole="customer"><TrackOrders /></ProtectedRoute>} />
+                  <Route path="/customer" element={<ProtectedRoute requiredRole="customer"><Navigate to="/book" replace /></ProtectedRoute>} />
 
-                {/* Advanced Features (Pop up sign-in modal for guests) */}
-                <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/driver" element={<ProtectedRoute requiredRole="driver"><DriverDashboard /></ProtectedRoute>} />
-                <Route path="/optimizer" element={<ProtectedRoute><Optimizer /></ProtectedRoute>} />
-                <Route path="/air-optimizer" element={<ProtectedRoute><AirOptimizer /></ProtectedRoute>} />
-                <Route path="/sea-optimizer" element={<ProtectedRoute><SeaOptimizer /></ProtectedRoute>} />
-                <Route path="/route" element={<ProtectedRoute><RoutePlanner /></ProtectedRoute>} />
-                <Route path="/air-route" element={<ProtectedRoute><AirRoutePlanner /></ProtectedRoute>} />
-                <Route path="/sea-route" element={<ProtectedRoute><SeaRoutePlanner /></ProtectedRoute>} />
-                <Route path="/performance" element={<ProtectedRoute><Performance /></ProtectedRoute>} />
-              </Route>
+                  <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+                  <Route path="/driver" element={<ProtectedRoute requiredRole="driver"><DriverDashboard /></ProtectedRoute>} />
+                  <Route path="/optimizer" element={<ProtectedRoute><UnifiedOptimizer defaultMode="truck" /></ProtectedRoute>} />
+                  <Route path="/air-optimizer" element={<ProtectedRoute><UnifiedOptimizer defaultMode="air" /></ProtectedRoute>} />
+                  <Route path="/sea-optimizer" element={<ProtectedRoute><UnifiedOptimizer defaultMode="sea" /></ProtectedRoute>} />
+                  <Route path="/route" element={<ProtectedRoute><UnifiedRoutePlanner defaultMode="road" /></ProtectedRoute>} />
+                  <Route path="/air-route" element={<ProtectedRoute><UnifiedRoutePlanner defaultMode="air" /></ProtectedRoute>} />
+                  <Route path="/sea-route" element={<ProtectedRoute><UnifiedRoutePlanner defaultMode="sea" /></ProtectedRoute>} />
+                  <Route path="/performance" element={<ProtectedRoute><Performance /></ProtectedRoute>} />
+                </Route>
 
-              {/* Fallback to Dashboard */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Suspense>
           </HashRouter>
         </AuthProvider>
       </DarkModeProvider>
