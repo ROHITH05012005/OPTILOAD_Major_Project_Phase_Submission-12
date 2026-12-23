@@ -14,6 +14,10 @@
     "test:watch": "playwright test --watch"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/camera": "^9.0.2",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/geolocation": "^9.0.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.4.0",
     "firebase": "^12.18.0",
@@ -31,6 +35,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",

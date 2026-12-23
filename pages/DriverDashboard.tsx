@@ -25,6 +25,7 @@ import {
 import { FirestoreService, DeliveryData, MessageData, DriverAvailability } from '../services/firestoreService';
 import { TRUCK_OPTIONS } from '../constants';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { wsTelemetryService } from '../services/websocket';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -61,6 +62,7 @@ export const DriverDashboard: React.FC = () => {
   
   const navigate = useNavigate();
   const { logout, driverId: authDriverId, username } = useAuth();
+  const toast = useToast();
   const lastDriverGpsSyncRef = useRef<number>(0);
   const [savedCoords, setSavedCoords] = useState<{ lat: number; lng: number; city?: string } | null>(null);
 
@@ -216,7 +218,7 @@ export const DriverDashboard: React.FC = () => {
       setShowIssueModal(false);
       setIssueType('');
       setIssueDescription('');
-      alert('Issue reported to dispatch!');
+      toast.success('Issue alert transmitted to Fleet Dispatch!');
     }
   };
 
@@ -395,31 +397,31 @@ export const DriverDashboard: React.FC = () => {
 
         {/* Quick KPI Counters */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-center">
-            <p className="text-xl font-bold text-white">{activeTrips.length}</p>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Active Loads</p>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl text-center shadow-xs">
+            <p className="text-xl font-bold text-slate-900 dark:text-white">{activeTrips.length}</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Active Loads</p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-center">
-            <p className="text-xl font-bold text-emerald-400">{completedTrips.length}</p>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Delivered</p>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl text-center shadow-xs">
+            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{completedTrips.length}</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Delivered</p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-center">
-            <p className="text-xl font-bold text-brand-400">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl text-center shadow-xs">
+            <p className="text-xl font-bold text-brand-600 dark:text-brand-400">
               {deliveries.length > 0 ? `${Math.round((completedTrips.length / deliveries.length) * 100)}%` : '0%'}
             </p>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Completion</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Completion</p>
           </div>
         </div>
 
         {/* TAB 1: DELIVERIES */}
         {activeTab === 'deliveries' && (
           <div className="space-y-4">
-            <h2 className="text-base font-bold text-white">Assigned Freight Manifests</h2>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Assigned Freight Manifests</h2>
 
             {deliveries.length === 0 ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center text-slate-500">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center text-slate-500 shadow-xs">
                 <Package className="h-10 w-10 mx-auto mb-2 opacity-40" />
-                <h3 className="text-sm font-semibold text-slate-300">No shipments currently assigned</h3>
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">No shipments currently assigned</h3>
                 <p className="text-xs text-slate-500 mt-1">Stand by for new trip dispatches from the operations center.</p>
               </div>
             ) : (
@@ -427,7 +429,7 @@ export const DriverDashboard: React.FC = () => {
                 {deliveries.map(delivery => (
                   <div
                     key={delivery.id}
-                    className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl p-5 shadow-sm space-y-4 transition"
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl p-5 shadow-sm space-y-4 transition"
                   >
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-3">
                       <div>

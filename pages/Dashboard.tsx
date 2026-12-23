@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { GuestEstimator } from '../components/GuestEstimator';
+import { SpotlightCard } from '../components/SpotlightCard';
 
 export const Dashboard: React.FC = () => {
-  const { isLoggedIn, showAuthModal } = useAuth();
+  const { isLoggedIn, userRole, showAuthModal } = useAuth();
   const navigate = useNavigate();
 
   const handleProClick = (path: string) => {
@@ -30,50 +31,123 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const scrollToEstimator = () => {
+    document.getElementById('guest-estimator-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8 py-2 text-slate-900 dark:text-slate-100">
-      {/* 1. Welcoming Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 p-8 sm:p-10 text-white shadow-xl">
-        {/* Ambient glow */}
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-10 w-60 h-60 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+      {/* 1. Modern Ambient Hero Banner (21st.dev Ambient Grid + Role-Aware CTAs) */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 border border-slate-800 p-7 sm:p-10 text-white shadow-2xl">
+        {/* Ambient radial dot grid */}
+        <div
+          className="absolute inset-0 opacity-20 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle, rgba(129,140,248,0.6) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-80 h-80 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/3 -mb-10 w-60 h-60 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 backdrop-blur-sm">
-            <Sparkles className="w-3.5 h-3.5 text-brand-400 animate-pulse" />
-            <span>OptiLoad India • Smart Logistics Platform</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-brand-300 border border-white/15 backdrop-blur-md">
+            <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+            <span>OptiLoad India • AI Multi-Modal Freight &amp; 3D Load Platform</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            Smart 3D Cargo Packing &amp; Freight Optimization
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+            Smart 3D Cargo Packing, AI Batching &amp; Live Fleet Dispatch
           </h1>
 
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
-            Test your box dimensions in our free 3D space calculator below. Manage cargo inventory or sign in to run complete multi-modal route planning and machine learning models.
+            Ship via Road, Air, or Sea with instant AI Delivery Windows, corridor order consolidation, 3D LIFO packing, and real-time driver GPS milestones.
           </p>
 
-          {/* Quick CTA row */}
+          {/* Role-Aware Quick CTA row */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              onClick={() => handleProClick(userRole === 'admin' ? '/admin' : userRole === 'driver' ? '/driver' : '/book')}
+              className="bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-600/25 transition flex items-center gap-2"
+            >
+              <PackageCheck className="h-4 w-4" />
+              <span>
+                {userRole === 'admin'
+                  ? 'Open Command Center'
+                  : userRole === 'driver'
+                    ? 'Open Driver Console'
+                    : isLoggedIn
+                      ? 'Book / Track Shipment'
+                      : 'Ship a Load (Customer)'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
 
             <button
-              onClick={() => handleProClick('/optimizer')}
-              className="bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-600/25 transition flex items-center gap-2"
+              type="button"
+              onClick={scrollToEstimator}
+              className="bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm px-5 py-3 rounded-xl backdrop-blur-md transition flex items-center gap-2"
             >
-              <span>Try 3D Load Optimizer</span>
-              <ArrowRight className="h-4 w-4" />
+              <Box className="h-4 w-4 text-emerald-300" />
+              <span>Free 3D Space Estimator</span>
             </button>
 
             {!isLoggedIn && (
               <button
                 onClick={showAuthModal}
-                className="text-xs text-slate-400 hover:text-white px-3 py-2 transition underline underline-offset-4"
+                className="text-xs text-slate-300 hover:text-white px-3 py-2 transition underline underline-offset-4"
               >
-                Already have an account? Sign in
+                Sign In (Customer / Admin / Driver)
               </button>
             )}
           </div>
         </div>
       </div>
+
+      {/* 3-Step Visual Workflow Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          {
+            step: '01',
+            title: 'Book & Pick Your Mode',
+            desc: 'Customers choose Road, Air, or Sea, pickup time & priority. AI predicts your exact ETA window.',
+            icon: Truck,
+            color: 'text-blue-500 bg-blue-500/10',
+          },
+          {
+            step: '02',
+            title: 'AI Batching + 3D LIFO',
+            desc: 'AI pools compatible corridors, checks 3D truck limits per driver, and lets Fleet Admin approve dispatch.',
+            icon: Zap,
+            color: 'text-amber-500 bg-amber-500/10',
+          },
+          {
+            step: '03',
+            title: 'Live Driver GPS Tracking',
+            desc: 'Drivers stream real-time GPS & update milestones while customers track every stage live.',
+            icon: Shield,
+            color: 'text-emerald-500 bg-emerald-500/10',
+          },
+        ].map(({ step, title, desc, icon: Icon, color }) => (
+          <SpotlightCard
+            key={step}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className={`p-2.5 rounded-xl shrink-0 ${color}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold text-slate-400">STEP {step}</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{desc}</p>
+              </div>
+            </div>
+          </SpotlightCard>
+        ))}
+      </section>
 
       {/* 2. Free 3D Cargo Space Estimator */}
       <section id="guest-estimator-section" className="space-y-4 scroll-mt-6">
@@ -129,78 +203,92 @@ export const Dashboard: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {/* 3D Truck */}
-          <button
+          <SpotlightCard
             onClick={() => handleProClick('/optimizer')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/50 dark:hover:border-brand-500/40 p-4 rounded-xl text-left transition flex items-center gap-3 shadow-xs hover:shadow-md group"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/50 dark:hover:border-brand-500/40 p-4 rounded-xl text-left shadow-xs hover:shadow-md group"
           >
-            <div className="p-2.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-105 transition-transform">
-              <Box className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-105 transition-transform">
+                <Box className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">3D Truck Optimizer</p>
+                <p className="text-[11px] text-slate-400 truncate">Physics Wall-Fill & CoG</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">3D Truck Optimizer</p>
-              <p className="text-[11px] text-slate-400 truncate">Physics Wall-Fill & CoG</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          </SpotlightCard>
           {/* Air */}
-          <button
+          <SpotlightCard
             onClick={() => handleProClick('/air-optimizer')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left transition flex items-center gap-3 shadow-sm group"
+            spotlightColor="rgba(16, 185, 129, 0.16)"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left shadow-sm group"
           >
-            <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
-              <Plane className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                <Plane className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Air Cargo ULD</p>
+                <p className="text-[11px] text-slate-400 truncate">Contour Boeing/Airbus</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Air Cargo ULD</p>
-              <p className="text-[11px] text-slate-400 truncate">Contour Boeing/Airbus</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          </SpotlightCard>
 
           {/* Sea */}
-          <button
+          <SpotlightCard
             onClick={() => handleProClick('/sea-optimizer')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left transition flex items-center gap-3 shadow-sm group"
+            spotlightColor="rgba(168, 85, 247, 0.16)"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left shadow-sm group"
           >
-            <div className="p-2.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform">
-              <Anchor className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform">
+                <Anchor className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Sea Container</p>
+                <p className="text-[11px] text-slate-400 truncate">20ft / 40ft ISO Shipping</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Sea Container</p>
-              <p className="text-[11px] text-slate-400 truncate">20ft / 40ft ISO Shipping</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          </SpotlightCard>
 
           {/* Route */}
-          <button
+          <SpotlightCard
             onClick={() => handleProClick('/route')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left transition flex items-center gap-3 shadow-sm group"
+            spotlightColor="rgba(59, 130, 246, 0.16)"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left shadow-sm group"
           >
-            <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-105 transition-transform">
-              <Map className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-105 transition-transform">
+                <Map className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Route Planning</p>
+                <p className="text-[11px] text-slate-400 truncate">Multi-stop Road Routing</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">Route Planning</p>
-              <p className="text-[11px] text-slate-400 truncate">Multi-stop Road Routing</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          </SpotlightCard>
 
           {/* Performance */}
-          <button
+          <SpotlightCard
             onClick={() => handleProClick('/performance')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left transition flex items-center gap-3 shadow-sm group"
+            spotlightColor="rgba(245, 158, 11, 0.16)"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 p-4 rounded-xl text-left shadow-sm group"
           >
-            <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
-              <TrendingUp className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">AI Performance</p>
+                <p className="text-[11px] text-slate-400 truncate">Model Metrics &amp; SHAP</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">AI Performance</p>
-              <p className="text-[11px] text-slate-400 truncate">Model Metrics &amp; SHAP</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          </SpotlightCard>
         </div>
       </section>
     </div>

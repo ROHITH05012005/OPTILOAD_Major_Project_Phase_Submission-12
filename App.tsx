@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { DarkModeProvider } from './contexts/DarkModeContext';
 import { AuthProvider } from './contexts/AuthContext';
+import { ToastProvider } from './contexts/ToastContext';
 import { AuthModal } from './components/AuthModal';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -73,9 +74,10 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <DarkModeProvider>
-        <AuthProvider>
-          <HashRouter>
-            <AuthModal />
+        <ToastProvider>
+          <AuthProvider>
+            <HashRouter>
+              <AuthModal />
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={<Login />} />
@@ -106,6 +108,7 @@ const App: React.FC = () => {
             </Suspense>
           </HashRouter>
         </AuthProvider>
+        </ToastProvider>
       </DarkModeProvider>
     </ErrorBoundary>
   );

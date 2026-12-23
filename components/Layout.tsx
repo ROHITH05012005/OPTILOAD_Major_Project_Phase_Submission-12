@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Sidebar } from './Sidebar';
-import { Menu, Truck, Lock, LogIn, Sparkles, Box, Compass } from 'lucide-react';
+import { Menu, Truck, Lock, Box, Compass, Package, Navigation, Shield, TrendingUp, LogOut } from 'lucide-react';
 import { DarkModeToggle } from './DarkModeToggle';
 import { useLocation, Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -137,9 +137,98 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </header>
 
               {/* Page Content Canvas */}
-              <main className="flex-1 p-3 md:p-5 lg:p-6 max-w-[1920px] w-full mx-auto">
+              <main className="flex-1 p-3 md:p-5 lg:p-6 pb-20 md:pb-6 max-w-[1920px] w-full mx-auto">
                 {children}
               </main>
+
+              {/* Mobile-First Bottom Navigation Bar (Android APK & Mobile Web) */}
+              <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg">
+                {userRole === 'customer' ? (
+                  <>
+                    <NavLink
+                      to="/book"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <Package className="w-4 h-4" />
+                      <span>Book Order</span>
+                    </NavLink>
+                    <NavLink
+                      to="/track"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <Navigation className="w-4 h-4" />
+                      <span>Track Orders</span>
+                    </NavLink>
+                  </>
+                ) : userRole === 'driver' ? (
+                  <NavLink
+                    to="/driver"
+                    className={({ isActive }) =>
+                      `flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[10px] font-bold transition ${
+                        isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                      }`
+                    }
+                  >
+                    <Truck className="w-4 h-4" />
+                    <span>Driver Console</span>
+                  </NavLink>
+                ) : (
+                  <>
+                    <NavLink
+                      to="/admin"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <Shield className="w-4 h-4" />
+                      <span>Command</span>
+                    </NavLink>
+                    <NavLink
+                      to="/optimizer"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <Box className="w-4 h-4" />
+                      <span>3D Load</span>
+                    </NavLink>
+                    <NavLink
+                      to="/route"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <Compass className="w-4 h-4" />
+                      <span>Routes</span>
+                    </NavLink>
+                    <NavLink
+                      to="/performance"
+                      className={({ isActive }) =>
+                        `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                          isActive ? 'text-brand-600 dark:text-brand-400 bg-brand-500/10' : 'text-slate-500 dark:text-slate-400'
+                        }`
+                      }
+                    >
+                      <TrendingUp className="w-4 h-4" />
+                      <span>Analytics</span>
+                    </NavLink>
+                  </>
+                )}
+              </nav>
 
               {/* Global Enterprise Footer */}
               <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 px-4 py-3 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">

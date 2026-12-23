@@ -3,10 +3,12 @@ import { Plus, Trash2, Box, Upload, Edit } from 'lucide-react';
 import { Item, Dimensions } from '../types';
 import { StorageService } from '../services/storage';
 import { ScannerInput } from '../components/ScannerInput';
+import { useToast } from '../contexts/ToastContext';
 import { ITEM_COLORS } from '../constants';
 import * as XLSX from 'xlsx';
 
 export const Inventory: React.FC = () => {
+  const toast = useToast();
   const [items, setItems] = useState<Item[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
@@ -38,8 +40,8 @@ export const Inventory: React.FC = () => {
   };
 
   const handleAddItem = () => {
-    if (!newItem.name || !tempDims.length) return alert("Name and dimensions required");
-    if (!newItem.weight || newItem.weight <= 0) return alert("Weight is required and must be greater than 0");
+    if (!newItem.name || !tempDims.length) return toast.error('Item name and dimensions are required.');
+    if (!newItem.weight || newItem.weight <= 0) return toast.error('Weight must be greater than 0.');
     
     const itemToAdd: Item = {
       id: Date.now().toString(),
@@ -78,8 +80,8 @@ export const Inventory: React.FC = () => {
 
   const handleUpdateItem = () => {
     if (!editingItem) return;
-    if (!newItem.name || !tempDims.length) return alert("Name and dimensions required");
-    if (!newItem.weight || newItem.weight <= 0) return alert("Weight is required and must be greater than 0");
+    if (!newItem.name || !tempDims.length) return toast.error('Item name and dimensions are required.');
+    if (!newItem.weight || newItem.weight <= 0) return toast.error('Weight must be greater than 0.');
     
     const updatedItem: Item = {
       ...editingItem,
@@ -108,12 +110,19 @@ export const Inventory: React.FC = () => {
     StorageService.saveItems(updated);
   };
 
-  const handleDeleteAll = () => {
+  const handleDeleteAll = async () => {
     if (items.length === 0) return;
-    
-    if (confirm(`Are you sure you want to delete all ${items.length} items? This action cannot be undone.`)) {
+
+    const ok = await toast.confirmAction({
+      title: `Delete all ${items.length} items?`,
+      message: 'This clears your cloud 3D cargo inventory workspace and cannot be undone.',
+      confirmLabel: 'Clear Inventory',
+      danger: true,
+    });
+    if (ok) {
       setItems([]);
       StorageService.saveItems([]);
+      toast.info('Inventory cleared.');
     }
   };
 
@@ -122,17 +131,15 @@ export const Inventory: React.FC = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: 'array' });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         const jsonData = XLSX.utils.sheet_to_json(firstSheet);
 
-        console.log('📊 Excel data loaded:', jsonData);
-
         if (jsonData.length === 0) {
-          alert('❌ Excel file is empty! Please add data rows below the headers.\n\nRequired columns: name, quantity, length, width, height, weight');
+          toast.error('Excel file is empty. Required columns: name, quantity, length, width, height, weight.');
           return;
         }
 
@@ -142,7 +149,7 @@ export const Inventory: React.FC = () => {
         const missingColumns = requiredColumns.filter(col => !(col in firstRow));
         
         if (missingColumns.length > 0) {
-          alert(`❌ Missing required columns: ${missingColumns.join(', ')}\n\nYour columns: ${Object.keys(firstRow).join(', ')}\n\nRequired columns: name, quantity, length, width, height, weight`);
+          toast.error(`Missing columns: ${missingColumns.join(', ')}. Found: ${Object.keys(firstRow).join(', ')}`);
           return;
         }
 
@@ -195,14 +202,18 @@ export const Inventory: React.FC = () => {
         const errors = processedItems.filter(p => p.error !== null);
 
         if (errors.length > 0) {
-          const errorMsg = `⚠️ Found ${errors.length} error(s):\n\n${errors.map(e => e.error).join('\n')}\n\n${validItems.length} valid items will be imported.`;
-          if (!confirm(errorMsg + '\n\nContinue with valid items?')) {
+          const ok = await toast.confirmAction({
+            title: `Found ${errors.length} invalid row(s)`,
+            message: `${errors.slice(0, 5).map(e => e.error).join('\n')}\n\nImport ${validItems.length} valid items anyway?`,
+            confirmLabel: `Import ${validItems.length} Valid`,
+          });
+          if (!ok) {
             return;
           }
         }
 
         if (validItems.length === 0) {
-          alert('❌ No valid items found!\n\nPlease check:\n• All dimensions (length, width, height) must be > 0\n• Weight must be > 0\n• Name must not be empty\n\nExample row:\nTV Box | 2 | 120 | 80 | 60 | 25 | true | false');
+          toast.error('No valid items found. Ensure name, weight > 0, and length/width/height > 0.');
           return;
         }
 
@@ -210,8 +221,8 @@ export const Inventory: React.FC = () => {
         const updated = [...items, ...validItems];
         setItems(updated);
         StorageService.saveItems(updated);
-        
-        alert(`✅ Successfully imported ${validItems.length} items from Excel!${errors.length > 0 ? `\n\n⚠️ Skipped ${errors.length} invalid rows.` : ''}`);
+
+        toast.success(`Imported ${validItems.length} cargo item(s) from Excel!${errors.length > 0 ? ` (${errors.length} skipped)` : ''}`);
         
         // Reset file input
         if (fileInputRef.current) {
@@ -219,7 +230,7 @@ export const Inventory: React.FC = () => {
         }
       } catch (error) {
         console.error('❌ Error processing Excel file:', error);
-        alert('❌ Error processing Excel file!\n\nPlease ensure:\n1. File is .xlsx or .xls format\n2. First row has headers: name, quantity, length, width, height, weight\n3. Data starts from row 2\n\nExample:\nRow 1: name | quantity | length | width | height | weight\nRow 2: TV Box | 2 | 120 | 80 | 60 | 25');
+        toast.error('Error reading Excel file. Ensure .xlsx/.xls/.csv has columns: name, quantity, length, width, height, weight.');
       }
     };
     reader.readAsArrayBuffer(file);

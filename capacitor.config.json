@@ -1,0 +1,8 @@
+{
+  "appId": "io.optiload.app",
+  "appName": "OptiLoad 3D",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

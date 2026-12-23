@@ -64,3 +64,6 @@ playwright-report/
 
 # Miscellaneous
 WhatsApp*
+
+.vercel
+.env*

@@ -29,6 +29,7 @@ import { AdminMessagesTab } from '../components/admin/AdminMessagesTab';
 import { AdminModals } from '../components/admin/AdminModals';
 import { createUserWithEmailAndPassword, db, doc, secondaryAuth, serverTimestamp, setDoc, signOut, updateProfile } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 
 const AdminMapTab = lazy(() => import('../components/admin/AdminMapTab'));
 
@@ -37,6 +38,7 @@ const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://loca
 export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { userRole, logout } = useAuth();
+  const toast = useToast();
   const isAdmin = userRole === 'admin';
 
   const [activeTab, setActiveTab] = useState<'overview' | 'deliveries' | 'drivers' | 'bookings' | 'customers' | 'map' | 'messages'>('overview');
@@ -574,8 +576,15 @@ export const AdminDashboard: React.FC = () => {
               setShowEditForm(true);
             }}
             onDeleteDelivery={async (id) => {
-              if (window.confirm('Are you sure you want to delete this delivery?')) {
+              const ok = await toast.confirmAction({
+                title: 'Delete Delivery?',
+                message: 'Are you sure you want to permanently remove this delivery?',
+                confirmLabel: 'Delete Delivery',
+                danger: true,
+              });
+              if (ok) {
                 await FirestoreService.deleteDelivery(id);
+                toast.success('Delivery deleted.');
               }
             }}
           />
@@ -601,8 +610,15 @@ export const AdminDashboard: React.FC = () => {
               setShowEditDriverForm(true);
             }}
             onDeleteDriver={async (id) => {
-              if (window.confirm('Are you sure you want to delete this driver?')) {
+              const ok = await toast.confirmAction({
+                title: 'Remove Driver?',
+                message: 'This driver will lose access to the Driver Mobile Console immediately.',
+                confirmLabel: 'Remove Driver',
+                danger: true,
+              });
+              if (ok) {
                 await FirestoreService.deleteDriver(id);
+                toast.success('Driver removed.');
               }
             }}
           />
@@ -619,8 +635,15 @@ export const AdminDashboard: React.FC = () => {
             onApproveBatch={handleStartBatchApprove}
             onOpenBookingRoute={handleOpenBookingRoute}
             onRejectBooking={async (id) => {
-              if (window.confirm('Are you sure you want to reject this booking?')) {
+              const ok = await toast.confirmAction({
+                title: 'Reject Customer Order?',
+                message: 'The customer will see this booking marked as rejected.',
+                confirmLabel: 'Reject Order',
+                danger: true,
+              });
+              if (ok) {
                 await FirestoreService.updateBookingStatus(id, 'rejected');
+                toast.info('Customer order rejected.');
               }
             }}
           />
@@ -686,7 +709,7 @@ export const AdminDashboard: React.FC = () => {
               (d.username || '').trim().toLowerCase() === usernameClean.toLowerCase()
           );
           if (duplicate) {
-            alert(`Driver with email "${driverFormData.email}" or username "${driverFormData.username}" already exists.`);
+            toast.error(`Driver with email "${driverFormData.email}" or username "${driverFormData.username}" already exists.`);
             return;
           }
           const created = await FirestoreService.addDriver({
