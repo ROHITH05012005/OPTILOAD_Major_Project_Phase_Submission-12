@@ -21,7 +21,6 @@ import {
   User,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { CameraDimensionScanner } from '../components/CameraDimensionScanner';
 import { LocationAutocomplete } from '../components/LocationAutocomplete';
 import {
   CustomerEtaRecommendation,
@@ -67,7 +66,6 @@ export const BookService: React.FC = () => {
   const [transportMode, setTransportMode] = useState<TransportModality>('road');
   const [deliveryPriority, setDeliveryPriority] = useState<DeliveryPriority>('balanced');
   const [inputMode, setInputMode] = useState<'excel' | 'manual'>('manual');
-  const [showScanner, setShowScanner] = useState(false);
 
   const [formData, setFormData] = useState({
     customerName: storedName === 'Guest' ? '' : storedName,
@@ -645,16 +643,7 @@ export const BookService: React.FC = () => {
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold text-slate-500 uppercase">L × W × H (cm)</label>
-                      <button
-                        type="button"
-                        onClick={() => setShowScanner(true)}
-                        className="text-[10px] text-brand-600 dark:text-brand-400 font-bold hover:underline flex items-center gap-1"
-                      >
-                        <Sparkles className="w-3 h-3" /> AI Scan
-                      </button>
-                    </div>
+                    <label className="block text-[11px] font-semibold text-slate-500 uppercase mb-1">L × W × H (cm)</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       <input
                         type="number"
@@ -785,19 +774,6 @@ export const BookService: React.FC = () => {
           </button>
         </form>
       </div>
-
-      {showScanner && (
-        <CameraDimensionScanner
-          onScanComplete={(dims) => {
-            setCurrentItem((prev) => ({
-              ...prev,
-              dimensions: dims,
-              weight: prev.weight || Math.round((dims.length * dims.width * dims.height) / 1000),
-            }));
-          }}
-          onClose={() => setShowScanner(false)}
-        />
-      )}
     </div>
   );
 };

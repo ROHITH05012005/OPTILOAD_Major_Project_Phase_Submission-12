@@ -83,18 +83,6 @@ export interface RouteOptimizationResult {
   };
 }
 
-export interface VisionDetectionResult {
-  detected_objects: any[];
-  detected_dimensions_cm: {
-    length: number;
-    width: number;
-    height: number;
-  };
-  calibration_status: string;
-  confidence_pct: number;
-  analysis_notes: string[];
-}
-
 export class ApiClient {
   // Stored strictly in memory (never in browser localStorage/sessionStorage)
   private static token: string | null = null;
@@ -288,20 +276,6 @@ export class ApiClient {
         vehicle,
         items,
         mode
-      })
-    });
-  }
-
-  // ── Computer Vision ───────────────────────────────────────────────────────
-  static async estimateVisionDimensions(
-    base64Image: string,
-    referenceObject: string = 'A4_Paper'
-  ): Promise<VisionDetectionResult> {
-    return this.request<VisionDetectionResult>('/ai/vision/dimensions', {
-      method: 'POST',
-      body: JSON.stringify({
-        image: base64Image,
-        reference_object: referenceObject
       })
     });
   }

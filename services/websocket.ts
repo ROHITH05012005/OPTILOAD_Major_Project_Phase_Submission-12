@@ -30,10 +30,22 @@ function getApiHost(): string {
   return 'localhost:8000';
 }
 
+function isBackendHttps(): boolean {
+  if (typeof window !== 'undefined') {
+    const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+    if (envUrl) {
+      try {
+        return new URL(envUrl).protocol === 'https:';
+      } catch {}
+    }
+    return window.location.protocol === 'https:';
+  }
+  return false;
+}
+
 function getWsUrl(): string {
   if (typeof window !== 'undefined') {
-    const isSecure = window.location.protocol === 'https:';
-    const proto = isSecure ? 'wss:' : 'ws:';
+    const proto = isBackendHttps() ? 'wss:' : 'ws:';
     return `${proto}//${getApiHost()}/api/v1/telemetry/ws`;
   }
   return 'ws://localhost:8000/api/v1/telemetry/ws';
@@ -41,7 +53,7 @@ function getWsUrl(): string {
 
 function getHttpTelemetryUrl(): string {
   if (typeof window !== 'undefined') {
-    const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    const proto = isBackendHttps() ? 'https:' : 'http:';
     return `${proto}//${getApiHost()}/api/v1/telemetry/gps`;
   }
   return 'http://localhost:8000/api/v1/telemetry/gps';

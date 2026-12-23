@@ -14,7 +14,6 @@ from backend.routers import (
     fleet_router,
     ai_prediction_router,
     ai_anomaly_router,
-    ai_vision_router,
     ai_optimization_router,
     ai_chat_router,
     telemetry_router
@@ -49,7 +48,6 @@ app.include_router(shipments_router.router, prefix=settings.API_V1_STR)
 app.include_router(fleet_router.router, prefix=settings.API_V1_STR)
 app.include_router(ai_prediction_router.router, prefix=settings.API_V1_STR)
 app.include_router(ai_anomaly_router.router, prefix=settings.API_V1_STR)
-app.include_router(ai_vision_router.router, prefix=settings.API_V1_STR)
 app.include_router(ai_optimization_router.router, prefix=settings.API_V1_STR)
 app.include_router(ai_chat_router.router, prefix=settings.API_V1_STR)
 app.include_router(telemetry_router.router)
@@ -66,8 +64,7 @@ def health_check():
             "demand_lstm": "active",
             "anomaly_detector": "active",
             "transport_gnn": "active",
-            "drl_packer": "active",
-            "cargo_vision": "active"
+            "drl_packer": "active"
         }
     }
 

@@ -1,0 +1,15 @@
+node_modules
+.venv
+.git
+.github
+.firebase
+.vercel
+android
+dist
+test-results
+*.pdf
+.env
+.env.local
+__pycache__
+*.pyc
+logiload.db

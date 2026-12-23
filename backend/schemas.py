@@ -238,14 +238,6 @@ class PackingOptimizationResponse(BaseModel):
     stability_score: float
     comparison_vs_baseline: Dict[str, float]
 
-# Vision Schemas
-class VisionDetectResponse(BaseModel):
-    detected_objects: List[Dict[str, Any]]
-    detected_dimensions_cm: DimensionsSchema
-    calibration_status: str
-    confidence_pct: float
-    analysis_notes: List[str]
-
 # Chat Schemas
 class ChatMessageInput(BaseModel):
     message: str
