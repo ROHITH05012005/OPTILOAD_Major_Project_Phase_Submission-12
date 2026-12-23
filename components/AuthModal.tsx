@@ -12,7 +12,6 @@ import {
 } from '../services/firebase';
 import {
   RbacRole,
-  SINGLE_ADMIN_EMAIL,
   loginAdminManagedDriver,
   loginDemoCustomerCredential,
   loginSingleAdminCredential,
@@ -203,8 +202,8 @@ export const AuthModal: React.FC = () => {
             </div>
           ) : selectedRole === 'admin' ? (
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-5 text-xs text-amber-200">
-              <span className="font-bold block text-amber-300">Single Admin Credential Only</span>
-              Public registration is disabled for Admin. Sign in with the authorized administrator email (<span className="font-mono">{SINGLE_ADMIN_EMAIL}</span>).
+              <span className="font-bold block text-amber-300">Authorized Administrator Access</span>
+              Public registration is disabled for Admin. Sign in with your authorized administrator credentials.
             </div>
           ) : (
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mb-5 text-xs text-emerald-200">

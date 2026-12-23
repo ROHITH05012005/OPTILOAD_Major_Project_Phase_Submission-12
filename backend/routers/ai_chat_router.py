@@ -76,7 +76,7 @@ OptiLoad India Platform Knowledge & RBAC Rules:
    - Live Shipment Tracking: 6-stage milestones (Order Placed -> Driver Assigned -> En Route to Pickup -> Picked Up & Loaded -> In Transit -> Delivered) plus WebSocket GPS telemetry.
 2. Strict 3-Role RBAC & Privacy:
    - Customer: Self-registers via Firebase Email/Google (or demo customer@logiload.in). Can only access /book and /track. Orders are strictly isolated by customerId via Firestore query (one customer can never see another customer's orders).
-   - Fleet Admin: Single authorized account (admin@logiload.in). Creates & manages all Drivers, approves/consolidates customer orders, overrides AI vehicle/driver picks, monitors live telemetry map, and runs Dispatch Comms.
+   - Fleet Admin: Single authorized administrator account. Creates & manages all Drivers, approves/consolidates customer orders, overrides AI vehicle/driver picks, monitors live telemetry map, and runs Dispatch Comms.
    - Driver: Created exclusively by Admin (no public self-signup). Updates availability (available/busy/offline), streams smartphone GPS, and updates delivery milestones.
 """
 

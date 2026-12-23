@@ -50,7 +50,7 @@ export async function loginSingleAdminCredential(email: string, password: string
   if (emailLower !== SINGLE_ADMIN_EMAIL) {
     return {
       ok: false,
-      error: `Access denied: Only the single authorized Admin account (${SINGLE_ADMIN_EMAIL}) can sign in as Admin.`,
+      error: 'Access denied: This email is not authorized for Fleet Admin access.',
     };
   }
 

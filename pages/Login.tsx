@@ -10,7 +10,7 @@ import {
   updateProfile,
 } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { RbacRole, SINGLE_ADMIN_EMAIL, loginAdminManagedDriver, loginDemoCustomerCredential, loginSingleAdminCredential, verifyAndCompleteRbacSession } from '../services/rbacAuth';
+import { RbacRole, loginAdminManagedDriver, loginDemoCustomerCredential, loginSingleAdminCredential, verifyAndCompleteRbacSession } from '../services/rbacAuth';
 
 const LOGIN_ROLES: { key: RbacRole; label: string; icon: any }[] = [
   { key: 'customer', label: 'Customer', icon: Package },
@@ -184,8 +184,8 @@ export const Login: React.FC = () => {
               </div>
             ) : selectedRole === 'admin' ? (
               <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-5 text-xs text-amber-200">
-                <span className="font-bold block text-amber-300">Single Admin Account Only</span>
-                Admin sign-up is disabled. Use <span className="font-mono">{SINGLE_ADMIN_EMAIL}</span>.
+                <span className="font-bold block text-amber-300">Authorized Administrator Access</span>
+                Admin sign-up is disabled. Sign in with your authorized administrator credentials.
               </div>
             ) : (
               <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mb-5 text-xs text-emerald-200">

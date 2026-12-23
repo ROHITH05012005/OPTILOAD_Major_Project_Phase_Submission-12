@@ -209,7 +209,7 @@ export const LandingChatbot: React.FC = () => {
 
     if (q.includes('rbac') || q.includes('role') || q.includes('privacy') || q.includes('security') || q.includes('admin')) {
       parts.push(
-        'RBAC & Privacy: OptiLoad enforces strict 3-role RBAC — (1) Customer accounts self-register and only access Book Order & Track Orders locked to their own customerId; (2) A single Fleet Admin (admin@logiload.in) creates drivers, consolidates corridor batches, and confirms final dispatch; (3) Admin-created Drivers update duty availability, live GPS, and trip milestones.'
+        'RBAC & Privacy: OptiLoad enforces strict 3-role RBAC — (1) Customer accounts self-register and only access Book Order & Track Orders locked to their own customerId; (2) A single authorized Fleet Admin creates drivers, consolidates corridor batches, and confirms final dispatch; (3) Admin-created Drivers update duty availability, live GPS, and trip milestones.'
       );
     }
 
