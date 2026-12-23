@@ -1,11 +1,49 @@
-import React, { Suspense, lazy } from 'react';
-import { HashRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { HashRouter, Routes, Route, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { DarkModeProvider } from './contexts/DarkModeContext';
+import { DarkModeProvider, useDarkMode } from './contexts/DarkModeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { AuthModal } from './components/AuthModal';
+
+const NativeShellBridge: React.FC = () => {
+  const { isDarkMode } = useDarkMode();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    document.documentElement.classList.add('native-app');
+
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    StatusBar.setStyle({ style: isDarkMode ? Style.Dark : Style.Light }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: isDarkMode ? '#0f172a' : '#ffffff' }).catch(() => {});
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handlePromise = CapApp.addListener('backButton', ({ canGoBack }) => {
+      const rootPaths = ['/dashboard', '/book', '/driver', '/admin', '/login'];
+      if (rootPaths.includes(location.pathname)) {
+        CapApp.exitApp();
+      } else if (canGoBack) {
+        navigate(-1);
+      } else {
+        navigate('/dashboard');
+      }
+    });
+
+    return () => {
+      handlePromise.then((h) => h.remove()).catch(() => {});
+    };
+  }, [location.pathname, navigate]);
+
+  return null;
+};
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Inventory = lazy(() => import('./pages/Inventory').then((m) => ({ default: m.Inventory })));
@@ -77,6 +115,7 @@ const App: React.FC = () => {
         <ToastProvider>
           <AuthProvider>
             <HashRouter>
+              <NativeShellBridge />
               <AuthModal />
             <Suspense fallback={<PageLoader />}>
               <Routes>

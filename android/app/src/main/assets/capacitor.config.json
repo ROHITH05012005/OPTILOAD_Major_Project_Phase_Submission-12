@@ -3,6 +3,14 @@
 	"appName": "OptiLoad 3D",
 	"webDir": "dist",
 	"android": {
-		"allowMixedContent": true
+		"allowMixedContent": true,
+		"backgroundColor": "#0f172a"
+	},
+	"plugins": {
+		"StatusBar": {
+			"overlaysWebView": false,
+			"style": "DARK",
+			"backgroundColor": "#0f172a"
+		}
 	}
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import {
   Truck,
   Box,
@@ -13,15 +14,18 @@ import {
   Shield,
   Zap,
   PackageCheck,
-  TrendingUp
+  TrendingUp,
+  Navigation,
+  UserCheck
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { GuestEstimator } from '../components/GuestEstimator';
 import { SpotlightCard } from '../components/SpotlightCard';
 
 export const Dashboard: React.FC = () => {
-  const { isLoggedIn, userRole, showAuthModal } = useAuth();
+  const { isLoggedIn, userRole, username, showAuthModal } = useAuth();
   const navigate = useNavigate();
+  const isNative = Capacitor.isNativePlatform();
 
   const handleProClick = (path: string) => {
     if (isLoggedIn) {
@@ -34,6 +38,149 @@ export const Dashboard: React.FC = () => {
   const scrollToEstimator = () => {
     document.getElementById('guest-estimator-section')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  if (isNative) {
+    return (
+      <div className="w-full space-y-5 py-1 text-slate-900 dark:text-slate-100">
+        {/* Native Android Status & Role Launcher Card */}
+        <div className="rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 border border-slate-800 p-4 text-white shadow-lg">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-300">
+                OptiLoad Mobile • Road • Air • Sea
+              </span>
+              <h1 className="text-lg font-extrabold tracking-tight mt-0.5">
+                {isLoggedIn ? `Welcome, ${username || userRole}` : 'Welcome to OptiLoad 3D'}
+              </h1>
+              <p className="text-xs text-slate-300 mt-0.5">
+                {isLoggedIn
+                  ? 'Select a quick action below or use the bottom tabs.'
+                  : 'Sign in with your role to book, track, or drive — or test cargo fit below.'}
+              </p>
+            </div>
+            {!isLoggedIn && (
+              <button
+                onClick={showAuthModal}
+                className="shrink-0 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-md active:scale-95 transition flex items-center gap-1.5"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>Sign In</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Native Android App Quick-Action Grid */}
+        <div className="grid grid-cols-2 gap-3">
+          {userRole === 'admin' ? (
+            <>
+              <button
+                onClick={() => navigate('/admin')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                  <Shield className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Command Center</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Approve &amp; assign fleet</p>
+                </div>
+              </button>
+              <button
+                onClick={() => navigate('/optimizer')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <Box className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">3D Load Planner</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Truck, Air &amp; Sea 3D</p>
+                </div>
+              </button>
+              <button
+                onClick={() => navigate('/route')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Map className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Route Planner</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Multi-stop highway &amp; sea</p>
+                </div>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => handleProClick('/book')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                  <PackageCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Book Freight</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Road, Air &amp; Sea + AI ETA</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => handleProClick('/track')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <Navigation className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Track Orders</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Live milestones &amp; driver</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => handleProClick('/driver')}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Truck className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Driver GPS</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Dispatch jobs &amp; telemetry</p>
+                </div>
+              </button>
+            </>
+          )}
+
+          <button
+            onClick={scrollToEstimator}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left shadow-xs active:scale-[0.98] transition flex flex-col gap-2"
+          >
+            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <Box className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900 dark:text-white">3D Fit Calc</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Instant truck space check</p>
+            </div>
+          </button>
+        </div>
+
+        {/* Compact Mobile Space Estimator */}
+        <section id="guest-estimator-section" className="space-y-3 pt-1">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Quick 3D Cargo Fit Check</h2>
+            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+              Offline Ready
+            </span>
+          </div>
+          <GuestEstimator />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8 py-2 text-slate-900 dark:text-slate-100">

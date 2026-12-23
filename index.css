@@ -136,3 +136,33 @@ body {
   animation: laser-sweep-hud 2s ease-in-out infinite;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   Native Android / Mobile App UX Polish (Capacitor)
+   ───────────────────────────────────────────────────────────── */
+html, body {
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.native-app {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+html.native-app input,
+html.native-app textarea,
+html.native-app select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+
