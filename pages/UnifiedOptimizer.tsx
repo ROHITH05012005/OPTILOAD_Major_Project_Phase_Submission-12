@@ -8,7 +8,6 @@ import {
   Camera,
   Download,
   FileCheck,
-  FileText,
   Plane,
   RefreshCw,
   RotateCw,
@@ -474,30 +473,13 @@ export const UnifiedOptimizer: React.FC<{ defaultMode?: PackingMode }> = ({ defa
           </button>
 
           {result && selectedVehicle && (
-            <div className="space-y-1.5">
-              <button
-                onClick={() => PdfExportService.generate3DLoadManifestPdf(selectedVehicle, result, items, mode)}
-                className="w-full py-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl font-semibold flex items-center justify-center gap-2 text-xs transition"
-              >
-                <Download className="w-3.5 h-3.5 text-brand-500" />
-                {mode === 'air' ? 'Export Air Waybill (AWB) PDF' : mode === 'sea' ? 'Export Bill of Lading (B/L) PDF' : 'Download 3D Load Manifest (PDF)'}
-              </button>
-              {mode === 'truck' && (
-                <button
-                  onClick={() =>
-                    PdfExportService.generateGstEWayBillPdf({
-                      vehicleNo: `${selectedVehicle.name} (${selectedVehicle.id})`,
-                      approxDistanceKm: 380,
-                      totalValueInr: result.placedItems.length * 12500,
-                    })
-                  }
-                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 text-xs transition"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  Generate GST e-Way Bill (PDF)
-                </button>
-              )}
-            </div>
+            <button
+              onClick={() => PdfExportService.generate3DLoadManifestPdf(selectedVehicle, result, items, mode)}
+              className="w-full py-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl font-semibold flex items-center justify-center gap-2 text-xs transition"
+            >
+              <Download className="w-3.5 h-3.5 text-brand-500" />
+              {mode === 'air' ? 'Export Air Waybill (AWB) PDF' : mode === 'sea' ? 'Export Bill of Lading (B/L) PDF' : 'Download 3D Load Manifest (PDF)'}
+            </button>
           )}
         </div>
       </div>
