@@ -1,4 +1,3 @@
-import { ApiClient } from './apiClient';
 import {
   auth,
   createUserWithEmailAndPassword,
@@ -17,7 +16,7 @@ import { FirestoreService } from './firestoreService';
 export type RbacRole = 'customer' | 'admin' | 'driver';
 
 export const SINGLE_ADMIN_EMAIL = (
-  (import.meta as any).env?.VITE_ADMIN_EMAIL || 'admin@logiload.in'
+  (import.meta as any).env?.VITE_ADMIN_EMAIL || 'rohib1438@gmail.com'
 )
   .trim()
   .toLowerCase();
@@ -30,22 +29,8 @@ export interface RbacResult {
   verificationSent?: boolean;
 }
 
-async function ensureFirebaseAuthUser(email: string, password: string, displayName: string) {
-  try {
-    return await signInWithEmailAndPassword(auth, email, password);
-  } catch (err: any) {
-    if (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential') {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(cred.user, { displayName }).catch(() => {});
-      return cred;
-    }
-    throw err;
-  }
-}
-
 /**
- * Single-Admin credential login (`admin@logiload.in` / `logiload2024`).
- * Verified via Firebase Auth + Firestore `users/{uid}` & `config/adminLock` (zero browser localStorage).
+ * Single-Admin credential login verified directly via Firebase Authentication.
  */
 export async function loginSingleAdminCredential(email: string, password: string): Promise<RbacResult> {
   const emailLower = email.trim().toLowerCase();
@@ -56,32 +41,16 @@ export async function loginSingleAdminCredential(email: string, password: string
     };
   }
 
-  let verifiedViaBackend = false;
   try {
-    const res = await ApiClient.login('admin', password);
-    if (res?.access_token) {
-      verifiedViaBackend = true;
-    }
-  } catch {
-    // Backend may be offline on cloud preview; fall through to credential verification
-  }
-
-  if (!verifiedViaBackend && password !== 'logiload2024') {
-    return {
-      ok: false,
-      error: 'Invalid Admin password.',
-    };
-  }
-
-  try {
-    const cred = await ensureFirebaseAuthUser(SINGLE_ADMIN_EMAIL, password, 'Operations Administrator');
+    const cred = await signInWithEmailAndPassword(auth, SINGLE_ADMIN_EMAIL, password);
     await setDoc(
       doc(db, 'users', cred.user.uid),
       {
         uid: cred.user.uid,
         email: SINGLE_ADMIN_EMAIL,
-        displayName: 'Operations Administrator',
+        displayName: cred.user.displayName || 'Operations Administrator',
         role: 'admin',
+        emailVerified: Boolean(cred.user.emailVerified),
         lastLogin: serverTimestamp(),
       },
       { merge: true }
@@ -97,9 +66,13 @@ export async function loginSingleAdminCredential(email: string, password: string
     );
     return { ok: true, role: 'admin', redirectTo: '/admin' };
   } catch (err: any) {
+    const code = err?.code;
     return {
       ok: false,
-      error: err?.message || 'Admin Firebase Auth verification failed.',
+      error:
+        code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found'
+          ? 'Invalid Admin password.'
+          : err?.message || 'Admin Firebase Auth verification failed.',
     };
   }
 }
@@ -192,7 +165,7 @@ export async function loginDemoCustomerCredential(email: string, password: strin
   }
 
   try {
-    const cred = await ensureFirebaseAuthUser(DEMO_CUSTOMER_EMAIL, DEMO_CUSTOMER_PASS, 'Demo Customer');
+    const cred = await signInWithEmailAndPassword(auth, DEMO_CUSTOMER_EMAIL, DEMO_CUSTOMER_PASS);
     await setDoc(
       doc(db, 'users', cred.user.uid),
       {
@@ -207,11 +180,30 @@ export async function loginDemoCustomerCredential(email: string, password: strin
       { merge: true }
     );
     return { ok: true, role: 'customer', redirectTo: '/book' };
-  } catch (err: any) {
-    return {
-      ok: false,
-      error: err?.message || 'Demo customer sign-in failed.',
-    };
+  } catch {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, DEMO_CUSTOMER_EMAIL, DEMO_CUSTOMER_PASS);
+      await updateProfile(cred.user, { displayName: 'Demo Customer' }).catch(() => {});
+      await setDoc(
+        doc(db, 'users', cred.user.uid),
+        {
+          uid: cred.user.uid,
+          email: DEMO_CUSTOMER_EMAIL,
+          displayName: 'Demo Customer',
+          photoURL: '',
+          role: 'customer',
+          createdAt: serverTimestamp(),
+          lastLogin: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return { ok: true, role: 'customer', redirectTo: '/book' };
+    } catch (err: any) {
+      return {
+        ok: false,
+        error: err?.message || 'Demo customer sign-in failed.',
+      };
+    }
   }
 }
 

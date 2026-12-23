@@ -210,7 +210,7 @@ def _answer_customer_fallback(user_msg: str, customer_ctx: Dict[str, Any], histo
     if any(k in user_msg for k in ["rbac", "role", "admin", "privacy", "security", "permission", "other customer"]):
         parts.append(
             "RBAC & Order Privacy: OptiLoad enforces strict 3-role RBAC — (1) Customers self-register and can only access Book Order & Track Orders with strict customerId isolation; "
-            "(2) A single Fleet Admin (admin@logiload.in) creates drivers, consolidates corridor batches while enforcing each driver's truck 3D + weight limits, and confirms dispatch; "
+            "(2) A single authorized Fleet Admin creates drivers, consolidates corridor batches while enforcing each driver's truck 3D + weight limits, and confirms dispatch; "
             "(3) Admin-managed Drivers update availability, share live GPS, and progress delivery milestones."
         )
 
